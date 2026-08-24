@@ -1,3 +1,4 @@
+import logging
 import os
 
 import discord
@@ -5,6 +6,12 @@ from openai import AsyncOpenAI
 from discord import app_commands
 from discord.ext import commands
 
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger("jarvis")
 
 SPECIAL_QUESTION_RESPONSE = (
     "The answer is 19, Mr. Stark. <:Smirk:1524223011790655598>"
@@ -39,31 +46,34 @@ ai_client = AsyncOpenAI(
 
 
 async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180) -> str:
-    completion = await ai_client.chat.completions.create(
-        model=OPENROUTER_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        max_tokens=max_tokens,
-        temperature=0.7,
-    )
-    response = completion.choices[0].message.content
-    if not response:
-        raise RuntimeError("OpenRouter returned an empty response.")
-    return response.strip()
+    try:
+        completion = await ai_client.chat.completions.create(
+            model=OPENROUTER_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_tokens=max_tokens,
+            temperature=0.7,
+        )
+        response = completion.choices[0].message.content
+        if not response:
+            raise RuntimeError("OpenRouter returned an empty response.")
+        return response.strip()
+    except Exception:
+        logger.exception("OpenRouter request failed")
+        raise
 
 
 @bot.tree.command(name="jarvis", description="Ask Jarvis a question.")
 @app_commands.describe(question="Your question for Jarvis")
 async def jarvis(interaction: discord.Interaction, question: str) -> None:
+    await interaction.response.defer()
     normalized_question = question.strip().casefold()
 
     if normalized_question in {"9+10", "what's 9+10"}:
-        await interaction.response.send_message(SPECIAL_QUESTION_RESPONSE)
+        await interaction.followup.send(SPECIAL_QUESTION_RESPONSE)
         return
-
-    await interaction.response.defer()
 
     try:
         response = await ask_jarvis(JARVIS_PERSONALITY, question)
