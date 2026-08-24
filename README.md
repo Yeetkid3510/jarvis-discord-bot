@@ -1,10 +1,10 @@
 # Jarvis Discord Bot
 
-A simple Discord bot built with `discord.py` and OpenRouter AI.
+A simple Discord bot built with `discord.py` and the official Google Gemini API.
 
 It provides a `/jarvis` slash command that accepts a question. It answers the
 special `9+10` question with the requested response and sends all other
-questions to OpenRouter's `openrouter/free` model with Jarvis's personality.
+questions to Gemini Flash with Jarvis's personality.
 
 ## Run
 
@@ -12,11 +12,11 @@ questions to OpenRouter's `openrouter/free` model with Jarvis's personality.
 python main.py
 ```
 
-The bot reads these secrets from environment variables. Never place either key
+The bot reads these secrets from environment variables. Never place the keys
 directly in `main.py`.
 
 ```bash
 export DISCORD_TOKEN="your-bot-token"
-export OPENROUTER_API_KEY="your-openrouter-api-key"
+export GEMINI_API_KEY="your-gemini-api-key"
 python main.py
 ```

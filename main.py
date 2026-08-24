@@ -2,7 +2,8 @@ import logging
 import os
 
 import discord
-from openai import AsyncOpenAI
+from google import genai
+from google.genai import types
 from discord import app_commands
 from discord.ext import commands
 
@@ -17,7 +18,7 @@ SPECIAL_QUESTION_RESPONSE = (
     "The answer is 19, Mr. Stark. <:Smirk:1524223011790655598>"
 )
 FAILURE_RESPONSE = "My systems appear to be experiencing a minor malfunction, Mr. Stark."
-OPENROUTER_MODEL = "openrouter/free"
+GEMINI_MODEL = "gemini-2.5-flash"
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
 JARVIS_PERSONALITY = (
     "You are Jarvis, a calm, highly intelligent, polished, slightly sarcastic, "
@@ -35,35 +36,31 @@ class JarvisBot(commands.Bot):
 
 
 bot = JarvisBot()
-openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
-if not openrouter_api_key:
-    raise RuntimeError("OPENROUTER_API_KEY environment variable is not set.")
+gemini_api_key = os.getenv("GEMINI_API_KEY")
+if not gemini_api_key:
+    raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
 
-ai_client = AsyncOpenAI(
-    api_key=openrouter_api_key,
-    base_url="https://openrouter.ai/api/v1",
-)
+gemini_client = genai.Client(api_key=gemini_api_key)
 
 
 async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180) -> str:
     try:
-        completion = await ai_client.chat.completions.create(
-            model=OPENROUTER_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            max_tokens=max_tokens,
-            temperature=0.7,
+        response = await gemini_client.aio.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                max_output_tokens=max_tokens,
+                temperature=0.7,
+            ),
         )
-        response = completion.choices[0].message.content
-        if not response:
+        if not response.text:
             raise RuntimeError(
-                "OpenRouter returned HTTP 200 but an empty message.content response."
+                "Gemini returned an empty response."
             )
-        return response.strip()
+        return response.text.strip()
     except Exception:
-        logger.exception("OpenRouter request failed")
+        logger.exception("Gemini API request failed")
         raise
 
 
