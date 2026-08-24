@@ -7,7 +7,9 @@ name = "blank-python-project"
 version = "0.1.0"
 description = "A blank Python project starter."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "discord-py>=2.7.1",
+]
 
-[project.scripts]
-blank-python = "main:main"
+[tool.setuptools]
+py-modules = ["main"]

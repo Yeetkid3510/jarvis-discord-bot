@@ -1,6 +1,10 @@
-# Blank Python Project
+# Jarvis Discord Bot
 
-A minimal Python starter project with no external dependencies.
+A simple Discord bot built with `discord.py`.
+
+It provides a `/jarvis` slash command that accepts a question. It answers the
+special `9+10` question with the requested response and echoes all other
+questions using the Mr. Stark response format.
 
 ## Run
 
@@ -8,9 +12,10 @@ A minimal Python starter project with no external dependencies.
 python main.py
 ```
 
-Or install it as a local command:
+The bot reads its Discord token from the `DISCORD_TOKEN` environment variable.
+Never place the token directly in `main.py`.
 
 ```bash
-pip install -e .
-blank-python
+export DISCORD_TOKEN="your-bot-token"
+python main.py
 ```

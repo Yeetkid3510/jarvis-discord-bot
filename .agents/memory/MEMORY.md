@@ -1,0 +1,1 @@
+- [Python packaging](python-packaging.md) — constrain setuptools discovery before installing dependencies in this mixed workspace.
