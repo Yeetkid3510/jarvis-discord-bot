@@ -58,7 +58,9 @@ async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180
         )
         response = completion.choices[0].message.content
         if not response:
-            raise RuntimeError("OpenRouter returned an empty response.")
+            raise RuntimeError(
+                "OpenRouter returned HTTP 200 but an empty message.content response."
+            )
         return response.strip()
     except Exception:
         logger.exception("OpenRouter request failed")
@@ -108,7 +110,7 @@ async def jarvis_hug(
 ) -> None:
     response = (
         f"Very well, sir. {interaction.user.mention} has given "
-        f"{user.mention} a hug. 🤗"
+        f"{user.mention} a hug."
     )
     await interaction.response.send_message(response)
 
@@ -153,7 +155,6 @@ async def jarvis_compliment(
         compliment = await ask_jarvis(
             JARVIS_PERSONALITY,
             compliment_prompt,
-            max_tokens=90,
         )
         response = f"{user.mention}, {compliment}"
     except Exception:
