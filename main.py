@@ -18,7 +18,7 @@ SPECIAL_QUESTION_RESPONSE = (
     "The answer is 19, Mr. Stark. <:Smirk:1524223011790655598>"
 )
 FAILURE_RESPONSE = "My systems appear to be experiencing a minor malfunction, Mr. Stark."
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.6-flash"
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
 JARVIS_PERSONALITY = (
     "You are Jarvis, a calm, highly intelligent, polished, slightly sarcastic, "
@@ -64,22 +64,38 @@ async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180
         raise
 
 
+async def send_command_failure(
+    interaction: discord.Interaction,
+    command_name: str,
+    error: Exception,
+) -> None:
+    logger.error(
+        "Command /%s failed: %s",
+        command_name,
+        error,
+        exc_info=(type(error), error, error.__traceback__),
+    )
+    if interaction.response.is_done():
+        await interaction.followup.send(FAILURE_RESPONSE)
+    else:
+        await interaction.response.send_message(FAILURE_RESPONSE)
+
+
 @bot.tree.command(name="jarvis", description="Ask Jarvis a question.")
 @app_commands.describe(question="Your question for Jarvis")
 async def jarvis(interaction: discord.Interaction, question: str) -> None:
-    await interaction.response.defer()
-    normalized_question = question.strip().casefold()
-
-    if normalized_question in {"9+10", "what's 9+10"}:
-        await interaction.followup.send(SPECIAL_QUESTION_RESPONSE)
-        return
-
     try:
-        response = await ask_jarvis(JARVIS_PERSONALITY, question)
-    except Exception:
-        response = FAILURE_RESPONSE
+        await interaction.response.defer()
+        normalized_question = question.strip().casefold()
 
-    await interaction.followup.send(response[:2000])
+        if normalized_question in {"9+10", "what's 9+10"}:
+            await interaction.followup.send(SPECIAL_QUESTION_RESPONSE)
+            return
+
+        response = await ask_jarvis(JARVIS_PERSONALITY, question)
+        await interaction.followup.send(response[:2000])
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis", error)
 
 
 @bot.tree.command(name="jarvis_give", description="Give an item to a Discord user.")
@@ -92,11 +108,14 @@ async def jarvis_give(
     user: discord.User,
     item: str,
 ) -> None:
-    response = (
-        f"Certainly, Mr. Stark. {user.mention} has received {item}. "
-        f"{SMIRK_EMOJI}"
-    )
-    await interaction.response.send_message(response)
+    try:
+        response = (
+            f"Certainly, Mr. Stark. {user.mention} has received {item}. "
+            f"{SMIRK_EMOJI}"
+        )
+        await interaction.response.send_message(response)
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis_give", error)
 
 
 @bot.tree.command(name="jarvis_hug", description="Give a Discord user a hug.")
@@ -105,11 +124,14 @@ async def jarvis_hug(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
-    response = (
-        f"Very well, sir. {interaction.user.mention} has given "
-        f"{user.mention} a hug."
-    )
-    await interaction.response.send_message(response)
+    try:
+        response = (
+            f"Very well, sir. {interaction.user.mention} has given "
+            f"{user.mention} a hug."
+        )
+        await interaction.response.send_message(response)
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis_hug", error)
 
 
 @bot.tree.command(name="jarvis_roast", description="Give a user a playful roast.")
@@ -118,19 +140,19 @@ async def jarvis_roast(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
-    await interaction.response.defer()
-    roast_prompt = (
-        "Write one short, funny, playful roast for a Discord user. Keep it "
-        "lighthearted, non-hateful, and safe for work. Do not use slurs, threats, "
-        "protected-class insults, or comments about serious personal attributes. "
-        "Do not include a username or user mention; the bot will add the mention."
-    )
     try:
+        await interaction.response.defer()
+        roast_prompt = (
+            "Write one short, funny, playful roast for a Discord user. Keep it "
+            "lighthearted, non-hateful, and safe for work. Do not use slurs, threats, "
+            "protected-class insults, or comments about serious personal attributes. "
+            "Do not include a username or user mention; the bot will add the mention."
+        )
         roast = await ask_jarvis(JARVIS_PERSONALITY, roast_prompt, max_tokens=90)
         response = f"{user.mention}, {roast}"
-    except Exception:
-        response = FAILURE_RESPONSE
-    await interaction.followup.send(response[:2000])
+        await interaction.followup.send(response[:2000])
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis_roast", error)
 
 
 @bot.tree.command(
@@ -142,21 +164,21 @@ async def jarvis_compliment(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
-    await interaction.response.defer()
-    compliment_prompt = (
-        "Write one short, polished Jarvis-style compliment for a Discord user. "
-        "Make it sincere, clever, and helpful without being romantic or overly "
-        "personal. Do not include a username or user mention; the bot will add it."
-    )
     try:
+        await interaction.response.defer()
+        compliment_prompt = (
+            "Write one short, polished Jarvis-style compliment for a Discord user. "
+            "Make it sincere, clever, and helpful without being romantic or overly "
+            "personal. Do not include a username or user mention; the bot will add it."
+        )
         compliment = await ask_jarvis(
             JARVIS_PERSONALITY,
             compliment_prompt,
         )
         response = f"{user.mention}, {compliment}"
-    except Exception:
-        response = FAILURE_RESPONSE
-    await interaction.followup.send(response[:2000])
+        await interaction.followup.send(response[:2000])
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis_compliment", error)
 
 
 @bot.tree.command(name="jarvis_smirk", description="Send Jarvis's signature smirk.")
@@ -165,8 +187,11 @@ async def jarvis_smirk(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
-    response = f"An interesting choice, sir. {user.mention} {SMIRK_EMOJI}"
-    await interaction.response.send_message(response)
+    try:
+        response = f"An interesting choice, sir. {user.mention} {SMIRK_EMOJI}"
+        await interaction.response.send_message(response)
+    except Exception as error:
+        await send_command_failure(interaction, "jarvis_smirk", error)
 
 
 token = os.getenv("DISCORD_TOKEN")
