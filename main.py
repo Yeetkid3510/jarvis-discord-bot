@@ -1,5 +1,6 @@
 import logging
 import os
+import traceback
 
 import discord
 from google import genai
@@ -43,8 +44,14 @@ if not gemini_api_key:
 gemini_client = genai.Client(api_key=gemini_api_key)
 
 
-async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180) -> str:
+async def ask_jarvis(
+    system_prompt: str,
+    user_prompt: str,
+    max_tokens: int = 180,
+    command_name: str = "jarvis",
+) -> str:
     try:
+        print(f"{command_name}: calling Gemini")
         response = await gemini_client.aio.models.generate_content(
             model=GEMINI_MODEL,
             contents=user_prompt,
@@ -54,6 +61,7 @@ async def ask_jarvis(system_prompt: str, user_prompt: str, max_tokens: int = 180
                 temperature=0.7,
             ),
         )
+        print(f"{command_name}: Gemini returned")
         if not response.text:
             raise RuntimeError(
                 "Gemini returned an empty response."
@@ -84,17 +92,25 @@ async def send_command_failure(
 @bot.tree.command(name="jarvis", description="Ask Jarvis a question.")
 @app_commands.describe(question="Your question for Jarvis")
 async def jarvis(interaction: discord.Interaction, question: str) -> None:
+    print("jarvis command received")
     try:
+        print("jarvis: before defer")
         await interaction.response.defer()
+        print("jarvis: after defer")
         normalized_question = question.strip().casefold()
 
         if normalized_question in {"9+10", "what's 9+10"}:
             await interaction.followup.send(SPECIAL_QUESTION_RESPONSE)
             return
 
-        response = await ask_jarvis(JARVIS_PERSONALITY, question)
+        response = await ask_jarvis(
+            JARVIS_PERSONALITY,
+            question,
+            command_name="jarvis",
+        )
         await interaction.followup.send(response[:2000])
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis", error)
 
 
@@ -108,6 +124,7 @@ async def jarvis_give(
     user: discord.User,
     item: str,
 ) -> None:
+    print("jarvis_give command received")
     try:
         response = (
             f"Certainly, Mr. Stark. {user.mention} has received {item}. "
@@ -115,6 +132,7 @@ async def jarvis_give(
         )
         await interaction.response.send_message(response)
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis_give", error)
 
 
@@ -124,6 +142,7 @@ async def jarvis_hug(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
+    print("jarvis_hug command received")
     try:
         response = (
             f"Very well, sir. {interaction.user.mention} has given "
@@ -131,6 +150,7 @@ async def jarvis_hug(
         )
         await interaction.response.send_message(response)
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis_hug", error)
 
 
@@ -140,18 +160,27 @@ async def jarvis_roast(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
+    print("jarvis_roast command received")
     try:
+        print("jarvis_roast: before defer")
         await interaction.response.defer()
+        print("jarvis_roast: after defer")
         roast_prompt = (
             "Write one short, funny, playful roast for a Discord user. Keep it "
             "lighthearted, non-hateful, and safe for work. Do not use slurs, threats, "
             "protected-class insults, or comments about serious personal attributes. "
             "Do not include a username or user mention; the bot will add the mention."
         )
-        roast = await ask_jarvis(JARVIS_PERSONALITY, roast_prompt, max_tokens=90)
+        roast = await ask_jarvis(
+            JARVIS_PERSONALITY,
+            roast_prompt,
+            max_tokens=90,
+            command_name="jarvis_roast",
+        )
         response = f"{user.mention}, {roast}"
         await interaction.followup.send(response[:2000])
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis_roast", error)
 
 
@@ -164,8 +193,11 @@ async def jarvis_compliment(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
+    print("jarvis_compliment command received")
     try:
+        print("jarvis_compliment: before defer")
         await interaction.response.defer()
+        print("jarvis_compliment: after defer")
         compliment_prompt = (
             "Write one short, polished Jarvis-style compliment for a Discord user. "
             "Make it sincere, clever, and helpful without being romantic or overly "
@@ -174,10 +206,12 @@ async def jarvis_compliment(
         compliment = await ask_jarvis(
             JARVIS_PERSONALITY,
             compliment_prompt,
+            command_name="jarvis_compliment",
         )
         response = f"{user.mention}, {compliment}"
         await interaction.followup.send(response[:2000])
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis_compliment", error)
 
 
@@ -187,10 +221,12 @@ async def jarvis_smirk(
     interaction: discord.Interaction,
     user: discord.User,
 ) -> None:
+    print("jarvis_smirk command received")
     try:
         response = f"An interesting choice, sir. {user.mention} {SMIRK_EMOJI}"
         await interaction.response.send_message(response)
     except Exception as error:
+        traceback.print_exc()
         await send_command_failure(interaction, "jarvis_smirk", error)
 
 
