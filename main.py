@@ -13,6 +13,7 @@ from google.genai import types
 intents = discord.Intents.default()
 intents.members = True
 import asyncio
+import datetime
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
@@ -2331,6 +2332,56 @@ async def jarvis(
             interaction,
             error
         )
+# =========================================================
+# /BARNDOORPROTO
+# Self-timeout for 1 minute
+# =========================================================
+
+@bot.tree.command(
+    name="barndoorproto",
+    description="Activate the Barndoor Protocol(surprise)."
+)
+async def barndoorproto(interaction: discord.Interaction):
+    try:
+        member = interaction.user
+
+        # Make sure command is being used in a server
+        if not isinstance(member, discord.Member):
+            await interaction.response.send_message(
+                "The Barndoor Protocol can only be activated in a server.",
+                ephemeral=True
+            )
+            return
+
+        # Tell the user before the timeout is applied
+        await interaction.response.send_message(
+            f"**BARNDOOR PROTOCOL ACTIVATED**\n\n"
+            f"{member.mention} has activated the protocol.\n"
+            f"Timeout: **1 minute**\n\n"
+            f"An interesting choice, sir. {SMIRK_EMOJI}"
+        )
+
+        # Timeout the person who used the command
+        timeout_until = discord.utils.utcnow() + datetime.timedelta(minutes=1)
+
+        await member.timeout(
+            timeout_until,
+            reason="Self-activated /barndoorproto"
+        )
+
+    except discord.Forbidden:
+        await interaction.followup.send(
+            "I attempted to activate the Barndoor Protocol, "
+            "but I don't have permission to timeout this user.",
+            ephemeral=True
+        )
+
+    except Exception as error:
+        print("")
+        print("========== BARNDOORPROTO ERROR ==========")
+        print(error)
+        print("=========================================")
+        traceback.print_exc()
 
 # =========================================================
 # READY
