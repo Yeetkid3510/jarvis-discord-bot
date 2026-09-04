@@ -17,6 +17,11 @@ import datetime
 import sqlite3
 
 bot = commands.Bot(command_prefix="!", intents=intents)
+# =========================================================
+# FILE PATHS
+# =========================================================
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # =========================================================
 # SETTINGS
@@ -316,8 +321,9 @@ IMPORTANT:
 - Never reveal API keys, tokens, secrets, or internal configuration.
 """
 # =========================================================
-# FORTNITE SPRITE DATABASE
-# 47 TOTAL SPRITES
+# FORTNITE SPRITE CATALOG
+# 47 SPRITES
+# Image filenames match uploaded .png.webp files
 # =========================================================
 
 SPRITES = {
@@ -328,23 +334,23 @@ SPRITES = {
 
     "jonesy": {
         "name": "Jonesy",
-        "image": "jonesy.png",
         "base": "Jonesy",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "jonesy.png.webp"
     },
 
-    "gold jonesy": {
+    "gold_jonesy": {
         "name": "Gold Jonesy",
-        "image": "gold_jonesy.png",
         "base": "Jonesy",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_jonesy.png.webp"
     },
 
-    "cheat master jonesy": {
+    "cheat_master_jonesy": {
         "name": "Cheat Master Jonesy",
-        "image": "cheat_master_jonesy.png",
         "base": "Jonesy",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_jonesy.png.webp"
     },
 
 
@@ -354,23 +360,23 @@ SPRITES = {
 
     "adventure": {
         "name": "Adventure",
-        "image": "adventure.png",
         "base": "Adventure",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "adventure.png.webp"
     },
 
-    "gold adventure": {
+    "gold_adventure": {
         "name": "Gold Adventure",
-        "image": "gold_adventure.png",
         "base": "Adventure",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_adventure.png.webp"
     },
 
-    "cheat master adventure": {
+    "cheat_master_adventure": {
         "name": "Cheat Master Adventure",
-        "image": "cheat_master_adventure.png",
         "base": "Adventure",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_adventure.png.webp"
     },
 
 
@@ -380,23 +386,23 @@ SPRITES = {
 
     "bush": {
         "name": "Bush",
-        "image": "bush.png",
         "base": "Bush",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "bush.png.webp"
     },
 
-    "gold bush": {
+    "gold_bush": {
         "name": "Gold Bush",
-        "image": "gold_bush.png",
         "base": "Bush",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_bush.png.webp"
     },
 
-    "cheat master bush": {
+    "cheat_master_bush": {
         "name": "Cheat Master Bush",
-        "image": "cheat_master_bush.png",
         "base": "Bush",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_bush.png.webp"
     },
 
 
@@ -406,23 +412,23 @@ SPRITES = {
 
     "sonic": {
         "name": "Sonic",
-        "image": "sonic.png",
         "base": "Sonic",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "sonic.png.webp"
     },
 
-    "gold sonic": {
+    "gold_sonic": {
         "name": "Gold Sonic",
-        "image": "gold_sonic.png",
         "base": "Sonic",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_sonic.png.webp"
     },
 
-    "cheat master sonic": {
+    "cheat_master_sonic": {
         "name": "Cheat Master Sonic",
-        "image": "cheat_master_sonic.png",
         "base": "Sonic",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_sonic.png.webp"
     },
 
 
@@ -432,23 +438,23 @@ SPRITES = {
 
     "tails": {
         "name": "Tails",
-        "image": "tails.png",
         "base": "Tails",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "tails.png.webp"
     },
 
-    "gold tails": {
+    "gold_tails": {
         "name": "Gold Tails",
-        "image": "gold_tails.png",
         "base": "Tails",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_tails.png.webp"
     },
 
-    "cheat master tails": {
+    "cheat_master_tails": {
         "name": "Cheat Master Tails",
-        "image": "cheat_master_tails.png",
         "base": "Tails",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_tails.png.webp"
     },
 
 
@@ -458,23 +464,23 @@ SPRITES = {
 
     "shadow": {
         "name": "Shadow",
-        "image": "shadow.png",
         "base": "Shadow",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "shadow.png.webp"
     },
 
-    "gold shadow": {
+    "gold_shadow": {
         "name": "Gold Shadow",
-        "image": "gold_shadow.png",
         "base": "Shadow",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_shadow.png.webp"
     },
 
-    "cheat master shadow": {
+    "cheat_master_shadow": {
         "name": "Cheat Master Shadow",
-        "image": "cheat_master_shadow.png",
         "base": "Shadow",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_shadow.png.webp"
     },
 
 
@@ -482,25 +488,25 @@ SPRITES = {
     # 8-BIT
     # =====================================================
 
-    "8-bit": {
+    "8_bit": {
         "name": "8-Bit",
-        "image": "8_bit.png",
         "base": "8-Bit",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "8_bit.png.webp"
     },
 
-    "gold 8-bit": {
+    "gold_8_bit": {
         "name": "Gold 8-Bit",
-        "image": "gold_8_bit.png",
         "base": "8-Bit",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_8_bit.png.webp"
     },
 
-    "cheat master 8-bit": {
+    "cheat_master_8_bit": {
         "name": "Cheat Master 8-Bit",
-        "image": "cheat_master_8_bit.png",
         "base": "8-Bit",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_8_bit.png.webp"
     },
 
 
@@ -510,23 +516,23 @@ SPRITES = {
 
     "jackrabbit": {
         "name": "Jackrabbit",
-        "image": "jackrabbit.png",
         "base": "Jackrabbit",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "jackrabbit.png.webp"
     },
 
-    "gold jackrabbit": {
+    "gold_jackrabbit": {
         "name": "Gold Jackrabbit",
-        "image": "gold_jackrabbit.png",
         "base": "Jackrabbit",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_jackrabbit.png.webp"
     },
 
-    "cheat master jackrabbit": {
+    "cheat_master_jackrabbit": {
         "name": "Cheat Master Jackrabbit",
-        "image": "cheat_master_jackrabbit.png",
         "base": "Jackrabbit",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_jackrabbit.png.webp"
     },
 
 
@@ -536,30 +542,30 @@ SPRITES = {
 
     "crown": {
         "name": "Crown",
-        "image": "crown.png",
         "base": "Crown",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "crown.png.webp"
     },
 
-    "gold crown": {
+    "gold_crown": {
         "name": "Gold Crown",
-        "image": "gold_crown.png",
         "base": "Crown",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_crown.png.webp"
     },
 
-    "cheat master crown": {
+    "cheat_master_crown": {
         "name": "Cheat Master Crown",
-        "image": "cheat_master_crown.png",
         "base": "Crown",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_crown.png.webp"
     },
 
-    "loot hacker crown": {
+    "loot_hacker_crown": {
         "name": "Loot Hacker Crown",
-        "image": "loot_hacker_crown.png",
         "base": "Crown",
-        "variant": "loot_hacker"
+        "variant": "loot_hacker",
+        "image": "loot_hacker_crown.png.webp"
     },
 
 
@@ -569,23 +575,23 @@ SPRITES = {
 
     "killswitch": {
         "name": "Killswitch",
-        "image": "killswitch.png",
         "base": "Killswitch",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "killswitch.png.webp"
     },
 
-    "gold killswitch": {
+    "gold_killswitch": {
         "name": "Gold Killswitch",
-        "image": "gold_killswitch.png",
         "base": "Killswitch",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_killswitch.png.webp"
     },
 
-    "cheat master killswitch": {
+    "cheat_master_killswitch": {
         "name": "Cheat Master Killswitch",
-        "image": "cheat_master_killswitch.png",
         "base": "Killswitch",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_killswitch.png.webp"
     },
 
 
@@ -595,23 +601,23 @@ SPRITES = {
 
     "klombo": {
         "name": "Klombo",
-        "image": "klombo.png",
         "base": "Klombo",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "klombo.png.webp"
     },
 
-    "gold klombo": {
+    "gold_klombo": {
         "name": "Gold Klombo",
-        "image": "gold_klombo.png",
         "base": "Klombo",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_klombo.png.webp"
     },
 
-    "cheat master klombo": {
+    "cheat_master_klombo": {
         "name": "Cheat Master Klombo",
-        "image": "cheat_master_klombo.png",
         "base": "Klombo",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_klombo.png.webp"
     },
 
 
@@ -619,11 +625,11 @@ SPRITES = {
     # MEGA MAN
     # =====================================================
 
-    "mega man": {
+    "mega_man": {
         "name": "Mega Man",
-        "image": "mega_man.png",
         "base": "Mega Man",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "mega_man.png.webp"
     },
 
 
@@ -633,23 +639,23 @@ SPRITES = {
 
     "overshield": {
         "name": "Overshield",
-        "image": "overshield.png",
         "base": "Overshield",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "overshield.png.webp"
     },
 
-    "gold overshield": {
+    "gold_overshield": {
         "name": "Gold Overshield",
-        "image": "gold_overshield.png",
         "base": "Overshield",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_overshield.png.webp"
     },
 
-    "cheat master overshield": {
+    "cheat_master_overshield": {
         "name": "Cheat Master Overshield",
-        "image": "cheat_master_overshield.png",
         "base": "Overshield",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_overshield.png.webp"
     },
 
 
@@ -657,25 +663,25 @@ SPRITES = {
     # X-RAY
     # =====================================================
 
-    "x-ray": {
+    "x_ray": {
         "name": "X-Ray",
-        "image": "x_ray.png",
         "base": "X-Ray",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "x_ray.png.webp"
     },
 
-    "gold x-ray": {
+    "gold_x_ray": {
         "name": "Gold X-Ray",
-        "image": "gold_x_ray.png",
         "base": "X-Ray",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_x_ray.png.webp"
     },
 
-    "cheat master x-ray": {
+    "cheat_master_x_ray": {
         "name": "Cheat Master X-Ray",
-        "image": "cheat_master_x_ray.png",
         "base": "X-Ray",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_x_ray.png.webp"
     },
 
 
@@ -685,23 +691,23 @@ SPRITES = {
 
     "onigiri": {
         "name": "Onigiri",
-        "image": "onigiri.png",
         "base": "Onigiri",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "onigiri.png.webp"
     },
 
-    "gold onigiri": {
+    "gold_onigiri": {
         "name": "Gold Onigiri",
-        "image": "gold_onigiri.png",
         "base": "Onigiri",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_onigiri.png.webp"
     },
 
-    "cheat master onigiri": {
+    "cheat_master_onigiri": {
         "name": "Cheat Master Onigiri",
-        "image": "cheat_master_onigiri.png",
         "base": "Onigiri",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_onigiri.png.webp"
     },
 
 
@@ -709,25 +715,25 @@ SPRITES = {
     # STORM SCOUT
     # =====================================================
 
-    "storm scout": {
+    "storm_scout": {
         "name": "Storm Scout",
-        "image": "storm_scout.png",
         "base": "Storm Scout",
-        "variant": "normal"
+        "variant": "normal",
+        "image": "storm_scout.png.webp"
     },
 
-    "gold storm scout": {
+    "gold_storm_scout": {
         "name": "Gold Storm Scout",
-        "image": "gold_storm_scout.png",
         "base": "Storm Scout",
-        "variant": "gold"
+        "variant": "gold",
+        "image": "gold_storm_scout.png.webp"
     },
 
-    "cheat master storm scout": {
+    "cheat_master_storm_scout": {
         "name": "Cheat Master Storm Scout",
-        "image": "cheat_master_storm_scout.png",
         "base": "Storm Scout",
-        "variant": "cheat_master"
+        "variant": "cheat_master",
+        "image": "cheat_master_storm_scout.png.webp"
     }
 }
 
@@ -1607,631 +1613,917 @@ async def sprite_autocomplete(
 
 
 # =========================================================
+# SPRITE MULTI-SELECT SYSTEM
+#
+# Gives every sprite-selection command TWO dropdowns:
+#   Menu 1 = Sprites 1-25
+#   Menu 2 = Sprites 26-47
+#
+# Multiple sprites can be selected at the same time.
+# =========================================================
+
+
+class SpriteMultiSelect(discord.ui.Select):
+
+    def __init__(
+        self,
+        owner_id: int,
+        options_data,
+        placeholder: str,
+        action: str,
+        compare_user1: discord.Member | None = None,
+        compare_user2: discord.Member | None = None
+    ):
+        self.owner_id = owner_id
+        self.action = action
+        self.compare_user1 = compare_user1
+        self.compare_user2 = compare_user2
+
+        options = [
+            discord.SelectOption(
+                label=info["name"],
+                value=key
+            )
+            for key, info in options_data
+        ]
+
+        super().__init__(
+            placeholder=placeholder,
+            min_values=1,
+            max_values=len(options),
+            options=options
+        )
+
+
+    async def callback(
+        self,
+        interaction: discord.Interaction
+    ):
+
+        # Only the person who opened the menu can use it
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "This sprite menu belongs to someone else.",
+                ephemeral=True
+            )
+            return
+
+        try:
+
+            # =====================================================
+            # ADD SPRITES
+            # =====================================================
+
+            if self.action == "add":
+
+                added_names = []
+                already_owned = []
+
+                for sprite_key in self.values:
+
+                    added = add_sprite_to_user(
+                        interaction.user.id,
+                        sprite_key
+                    )
+
+                    sprite_name = SPRITES[sprite_key]["name"]
+
+                    if added:
+                        added_names.append(sprite_name)
+                    else:
+                        already_owned.append(sprite_name)
+
+                parts = []
+
+                if added_names:
+                    parts.append(
+                        "✅ **Added to your collection:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in added_names
+                        )
+                    )
+
+                if already_owned:
+                    parts.append(
+                        "📦 **Already owned:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in already_owned
+                        )
+                    )
+
+                await interaction.response.send_message(
+                    "\n\n".join(parts),
+                    ephemeral=True
+                )
+
+                return
+
+
+            # =====================================================
+            # REMOVE SPRITES
+            # =====================================================
+
+            if self.action == "remove":
+
+                removed_names = []
+                not_owned = []
+
+                for sprite_key in self.values:
+
+                    removed = remove_sprite_from_user(
+                        interaction.user.id,
+                        sprite_key
+                    )
+
+                    sprite_name = SPRITES[sprite_key]["name"]
+
+                    if removed:
+                        removed_names.append(sprite_name)
+                    else:
+                        not_owned.append(sprite_name)
+
+                parts = []
+
+                if removed_names:
+                    parts.append(
+                        "🗑️ **Removed from your collection:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in removed_names
+                        )
+                    )
+
+                if not_owned:
+                    parts.append(
+                        "❌ **You did not own:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in not_owned
+                        )
+                    )
+
+                await interaction.response.send_message(
+                    "\n\n".join(parts),
+                    ephemeral=True
+                )
+
+                return
+
+
+            # =====================================================
+            # MASTER SPRITES
+            # =====================================================
+
+            if self.action == "master":
+
+                mastered_names = []
+                already_mastered = []
+                not_owned = []
+
+                for sprite_key in self.values:
+
+                    sprite_name = SPRITES[sprite_key]["name"]
+
+                    owned = user_has_sprite(
+                        interaction.user.id,
+                        sprite_key
+                    )
+
+                    if not owned:
+                        not_owned.append(sprite_name)
+                        continue
+
+                    if owned["mastered"]:
+                        already_mastered.append(sprite_name)
+                        continue
+
+                    set_sprite_mastered(
+                        interaction.user.id,
+                        sprite_key,
+                        True
+                    )
+
+                    mastered_names.append(sprite_name)
+
+                parts = []
+
+                if mastered_names:
+                    parts.append(
+                        "⭐ **Now mastered:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in mastered_names
+                        )
+                    )
+
+                if already_mastered:
+                    parts.append(
+                        "🏆 **Already mastered:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in already_mastered
+                        )
+                    )
+
+                if not_owned:
+                    parts.append(
+                        "❌ **You don't own these yet:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in not_owned
+                        )
+                    )
+
+                await interaction.response.send_message(
+                    "\n\n".join(parts),
+                    ephemeral=True
+                )
+
+                return
+
+
+            # =====================================================
+            # UNMASTER SPRITES
+            # =====================================================
+
+            if self.action == "unmaster":
+
+                unmastered_names = []
+                not_mastered = []
+                not_owned = []
+
+                for sprite_key in self.values:
+
+                    sprite_name = SPRITES[sprite_key]["name"]
+
+                    owned = user_has_sprite(
+                        interaction.user.id,
+                        sprite_key
+                    )
+
+                    if not owned:
+                        not_owned.append(sprite_name)
+                        continue
+
+                    if not owned["mastered"]:
+                        not_mastered.append(sprite_name)
+                        continue
+
+                    set_sprite_mastered(
+                        interaction.user.id,
+                        sprite_key,
+                        False
+                    )
+
+                    unmastered_names.append(sprite_name)
+
+                parts = []
+
+                if unmastered_names:
+                    parts.append(
+                        "↩️ **Mastered status removed:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in unmastered_names
+                        )
+                    )
+
+                if not_mastered:
+                    parts.append(
+                        "📦 **Owned but not mastered:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in not_mastered
+                        )
+                    )
+
+                if not_owned:
+                    parts.append(
+                        "❌ **You don't own:**\n" +
+                        "\n".join(
+                            f"• {name}"
+                            for name in not_owned
+                        )
+                    )
+
+                await interaction.response.send_message(
+                    "\n\n".join(parts),
+                    ephemeral=True
+                )
+
+                return
+
+
+            # =====================================================
+            # VIEW SPRITES
+            # Multiple sprite images supported
+            # =====================================================
+
+            if self.action == "view":
+
+                await interaction.response.defer(
+                    ephemeral=True
+                )
+
+                for sprite_key in self.values:
+
+                    sprite = SPRITES[sprite_key]
+
+                    sprite_name = sprite["name"]
+
+                    # Build the full image path from main.py's folder
+                    image_path = os.path.join(
+                        BASE_DIR,
+                        sprite["image"]
+                    )
+
+                    print(
+                        f"SPRITE VIEW: Looking for "
+                        f"{sprite_name} at {image_path}"
+                    )
+
+                    embed = discord.Embed(
+                        title=f"🎨 {sprite_name}",
+                        description=(
+                            f"**Base:** {sprite['base']}\n"
+                            f"**Variant:** "
+                            f"{sprite['variant'].replace('_', ' ').title()}"
+                        )
+                    )
+
+                    if os.path.isfile(image_path):
+
+                        filename = os.path.basename(
+                            image_path
+                        )
+
+                        file = discord.File(
+                            image_path,
+                            filename=filename
+                        )
+
+                        embed.set_image(
+                            url=f"attachment://{filename}"
+                        )
+
+                        await interaction.followup.send(
+                            embed=embed,
+                            file=file,
+                            ephemeral=True
+                        )
+
+                    else:
+
+                        print(
+                            f"IMAGE NOT FOUND: {image_path}"
+                        )
+
+                        embed.add_field(
+                            name="⚠️ Image not found",
+                            value=(
+                                f"JARVIS could not locate:\n"
+                                f"`{sprite['image']}`"
+                            ),
+                            inline=False
+                        )
+
+                        await interaction.followup.send(
+                            embed=embed,
+                            ephemeral=True
+                        )
+
+                return
+
+            # =====================================================
+            # COMPARE SPRITES
+            # Compare multiple sprites between two users
+            # =====================================================
+
+            if self.action == "compare":
+
+                if (
+                    self.compare_user1 is None
+                    or self.compare_user2 is None
+                ):
+                    await interaction.response.send_message(
+                        "The comparison users could not be found.",
+                        ephemeral=True
+                    )
+                    return
+
+                user1 = self.compare_user1
+                user2 = self.compare_user2
+
+                await interaction.response.defer(
+                    ephemeral=True
+                )
+
+                for sprite_key in self.values:
+
+                    sprite = SPRITES[sprite_key]
+
+                    sprite_name = sprite["name"]
+                    image_path = sprite["image"]
+
+                    user1_data = user_has_sprite(
+                        user1.id,
+                        sprite_key
+                    )
+
+                    user2_data = user_has_sprite(
+                        user2.id,
+                        sprite_key
+                    )
+
+
+                    # -----------------------------
+                    # USER 1 STATUS
+                    # -----------------------------
+
+                    if not user1_data:
+                        user1_status = "❌ Does not own"
+
+                    elif user1_data["mastered"]:
+                        user1_status = "⭐ MASTERED"
+
+                    else:
+                        user1_status = "✅ Owned"
+
+
+                    # -----------------------------
+                    # USER 2 STATUS
+                    # -----------------------------
+
+                    if not user2_data:
+                        user2_status = "❌ Does not own"
+
+                    elif user2_data["mastered"]:
+                        user2_status = "⭐ MASTERED"
+
+                    else:
+                        user2_status = "✅ Owned"
+
+
+                    # -----------------------------
+                    # RESULT MESSAGE
+                    # -----------------------------
+
+                    comparison_message = ""
+
+                    if (
+                        user1_data
+                        and user1_data["mastered"]
+                        and (
+                            not user2_data
+                            or not user2_data["mastered"]
+                        )
+                    ):
+                        comparison_message = (
+                            f"⭐ {user1.mention} has "
+                            f"**{sprite_name}** mastered.\n\n"
+                            f"{user2.mention}, "
+                            f"do you have this mastered?"
+                        )
+
+                    elif (
+                        user2_data
+                        and user2_data["mastered"]
+                        and (
+                            not user1_data
+                            or not user1_data["mastered"]
+                        )
+                    ):
+                        comparison_message = (
+                            f"⭐ {user2.mention} has "
+                            f"**{sprite_name}** mastered.\n\n"
+                            f"{user1.mention}, "
+                            f"do you have this mastered?"
+                        )
+
+                    elif (
+                        user1_data
+                        and user1_data["mastered"]
+                        and user2_data
+                        and user2_data["mastered"]
+                    ):
+                        comparison_message = (
+                            "🏆 Both users have this sprite "
+                            "mastered."
+                        )
+
+                    elif user1_data and user2_data:
+                        comparison_message = (
+                            "📦 Both users own this sprite."
+                        )
+
+                    elif user1_data and not user2_data:
+                        comparison_message = (
+                            f"{user1.mention} owns this sprite, "
+                            f"but {user2.mention} does not."
+                        )
+
+                    elif user2_data and not user1_data:
+                        comparison_message = (
+                            f"{user2.mention} owns this sprite, "
+                            f"but {user1.mention} does not."
+                        )
+
+                    else:
+                        comparison_message = (
+                            "Neither user currently owns this sprite."
+                        )
+
+
+                    embed = discord.Embed(
+                        title=f"⚖️ Sprite Compare — {sprite_name}",
+                        description=comparison_message
+                    )
+
+                    embed.add_field(
+                        name=user1.display_name,
+                        value=user1_status,
+                        inline=True
+                    )
+
+                    embed.add_field(
+                        name=user2.display_name,
+                        value=user2_status,
+                        inline=True
+                    )
+
+
+                    if os.path.exists(image_path):
+
+                        filename = os.path.basename(
+                            image_path
+                        )
+
+                        file = discord.File(
+                            image_path,
+                            filename=filename
+                        )
+
+                        embed.set_thumbnail(
+                            url=f"attachment://{filename}"
+                        )
+
+                        await interaction.followup.send(
+                            embed=embed,
+                            file=file,
+                            ephemeral=True
+                        )
+
+                    else:
+
+                        await interaction.followup.send(
+                            embed=embed,
+                            ephemeral=True
+                        )
+
+                return
+
+
+        except Exception as error:
+
+            print("")
+            print("========== SPRITE MENU ERROR ==========")
+            print(error)
+            print("=======================================")
+            traceback.print_exc()
+
+            if interaction.response.is_done():
+
+                await interaction.followup.send(
+                    "JARVIS encountered an error "
+                    "while processing the sprite menu.",
+                    ephemeral=True
+                )
+
+            else:
+
+                await interaction.response.send_message(
+                    "JARVIS encountered an error "
+                    "while processing the sprite menu.",
+                    ephemeral=True
+                )
+
+
+# =========================================================
+# VIEW CONTAINING BOTH SPRITE DROPDOWNS
+# =========================================================
+
+class SpriteDualMenuView(discord.ui.View):
+
+    def __init__(
+        self,
+        owner_id: int,
+        action: str,
+        compare_user1: discord.Member | None = None,
+        compare_user2: discord.Member | None = None
+    ):
+
+        super().__init__(
+            timeout=180
+        )
+
+        all_sprites = list(
+            SPRITES.items()
+        )
+
+        first_group = all_sprites[:25]
+        second_group = all_sprites[25:]
+
+
+        # =================================================
+        # DROPDOWN 1
+        # =================================================
+
+        self.add_item(
+            SpriteMultiSelect(
+                owner_id=owner_id,
+                options_data=first_group,
+                placeholder="Sprites 1–25 — select multiple...",
+                action=action,
+                compare_user1=compare_user1,
+                compare_user2=compare_user2
+            )
+        )
+
+
+        # =================================================
+        # DROPDOWN 2
+        # =================================================
+
+        self.add_item(
+            SpriteMultiSelect(
+                owner_id=owner_id,
+                options_data=second_group,
+                placeholder="Sprites 26–47 — select multiple...",
+                action=action,
+                compare_user1=compare_user1,
+                compare_user2=compare_user2
+            )
+        )
+
+
+# =========================================================
 # /SPRITE_ADD
-# Add a sprite to your inventory
 # =========================================================
 
 @bot.tree.command(
     name="sprite_add",
-    description="Add a sprite to your collection."
-)
-@app_commands.describe(
-    sprite="Choose the sprite you own."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    description="Add one or more sprites to your collection."
 )
 async def sprite_add(
-    interaction: discord.Interaction,
-    sprite: str
+    interaction: discord.Interaction
 ):
-    try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        added = add_sprite_to_user(
-            interaction.user.id,
-            sprite
+    try:
+
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="add"
         )
 
-        if not added:
-            await interaction.response.send_message(
-                f"You already own **{SPRITES[sprite]['name']}**.",
-                ephemeral=True
-            )
-            return
-
         await interaction.response.send_message(
-            f"✅ {interaction.user.mention} added "
-            f"**{SPRITES[sprite]['name']}** to their collection."
+            "🎒 **ADD SPRITES**\n\n"
+            "Choose every sprite you own.\n"
+            "You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
         )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE ADD ERROR ==========")
         print(error)
         print("======================================")
         traceback.print_exc()
 
+        await send_failure(
+            interaction,
+            error
+        )
+
 
 # =========================================================
 # /SPRITE_REMOVE
-# Remove a sprite from your inventory
 # =========================================================
 
 @bot.tree.command(
     name="sprite_remove",
-    description="Remove a sprite from your collection."
-)
-@app_commands.describe(
-    sprite="Choose the sprite to remove."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    description="Remove one or more sprites from your collection."
 )
 async def sprite_remove(
-    interaction: discord.Interaction,
-    sprite: str
+    interaction: discord.Interaction
 ):
-    try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        removed = remove_sprite_from_user(
-            interaction.user.id,
-            sprite
+    try:
+
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="remove"
         )
 
-        if not removed:
-            await interaction.response.send_message(
-                f"You don't currently own "
-                f"**{SPRITES[sprite]['name']}**.",
-                ephemeral=True
-            )
-            return
-
         await interaction.response.send_message(
-            f"🗑️ **{SPRITES[sprite]['name']}** "
-            f"was removed from {interaction.user.mention}'s collection."
+            "🗑️ **REMOVE SPRITES**\n\n"
+            "Select every sprite you want removed.\n"
+            "You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
         )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE REMOVE ERROR ==========")
         print(error)
         print("=========================================")
         traceback.print_exc()
 
+        await send_failure(
+            interaction,
+            error
+        )
+
 
 # =========================================================
 # /SPRITE_MASTER
-# Mark one of your owned sprites as mastered
 # =========================================================
 
 @bot.tree.command(
     name="sprite_master",
-    description="Mark one of your sprites as mastered."
-)
-@app_commands.describe(
-    sprite="Choose the sprite you mastered."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    description="Mark one or more owned sprites as mastered."
 )
 async def sprite_master(
-    interaction: discord.Interaction,
-    sprite: str
+    interaction: discord.Interaction
 ):
+
     try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        sprite_data = user_has_sprite(
-            interaction.user.id,
-            sprite
-        )
-
-        if sprite_data is None:
-            await interaction.response.send_message(
-                f"You need to add **{SPRITES[sprite]['name']}** "
-                f"to your collection first.",
-                ephemeral=True
-            )
-            return
-
-        if sprite_data["mastered"]:
-            await interaction.response.send_message(
-                f"⭐ **{SPRITES[sprite]['name']}** "
-                f"is already mastered.",
-                ephemeral=True
-            )
-            return
-
-        set_sprite_mastered(
-            interaction.user.id,
-            sprite,
-            True
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="master"
         )
 
         await interaction.response.send_message(
-            f"⭐ **SPRITE MASTERED!**\n\n"
-            f"{interaction.user.mention} has mastered "
-            f"**{SPRITES[sprite]['name']}**."
+            "⭐ **MASTER SPRITES**\n\n"
+            "Select every sprite you have mastered.\n"
+            "You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
         )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE MASTER ERROR ==========")
         print(error)
         print("=========================================")
         traceback.print_exc()
 
+        await send_failure(
+            interaction,
+            error
+        )
+
 
 # =========================================================
 # /SPRITE_UNMASTER
-# Remove mastered status
 # =========================================================
 
 @bot.tree.command(
     name="sprite_unmaster",
-    description="Remove mastered status from a sprite."
-)
-@app_commands.describe(
-    sprite="Choose the sprite."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    description="Remove mastered status from one or more sprites."
 )
 async def sprite_unmaster(
-    interaction: discord.Interaction,
-    sprite: str
+    interaction: discord.Interaction
 ):
+
     try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        sprite_data = user_has_sprite(
-            interaction.user.id,
-            sprite
-        )
-
-        if sprite_data is None:
-            await interaction.response.send_message(
-                f"You don't own **{SPRITES[sprite]['name']}**.",
-                ephemeral=True
-            )
-            return
-
-        if not sprite_data["mastered"]:
-            await interaction.response.send_message(
-                f"**{SPRITES[sprite]['name']}** "
-                f"isn't marked as mastered.",
-                ephemeral=True
-            )
-            return
-
-        set_sprite_mastered(
-            interaction.user.id,
-            sprite,
-            False
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="unmaster"
         )
 
         await interaction.response.send_message(
-            f"⭐ Mastered status removed from "
-            f"**{SPRITES[sprite]['name']}**."
+            "↩️ **REMOVE MASTERED STATUS**\n\n"
+            "Select the sprites that should no longer "
+            "be marked mastered.\n"
+            "You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
         )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE UNMASTER ERROR ==========")
         print(error)
         print("===========================================")
         traceback.print_exc()
 
-
-# =========================================================
-# /SPRITE_INVENTORY
-# View your collection or another user's collection
-# =========================================================
-
-@bot.tree.command(
-    name="sprite_inventory",
-    description="View a user's sprite collection."
-)
-@app_commands.describe(
-    user="Leave blank to view your own collection."
-)
-async def sprite_inventory(
-    interaction: discord.Interaction,
-    user: discord.Member | None = None 
-):
-    try:
-        target = user or interaction.user
-
-        inventory = get_user_sprite_inventory(
-            target.id
+        await send_failure(
+            interaction,
+            error
         )
-
-        total_owned = len(inventory)
-
-        mastered_count = sum(
-            1
-            for data in inventory.values()
-            if data.get("mastered")
-        )
-
-        embed = discord.Embed(
-            title="🎒 JARVIS SPRITE INVENTORY",
-            description=(
-                f"**Collector:** {target.mention}\n\n"
-                f"📦 **Owned:** {total_owned}/47\n"
-                f"⭐ **Mastered:** {mastered_count}/47"
-            )
-        )
-
-        if not inventory:
-            embed.add_field(
-                name="Collection",
-                value="No sprites have been added yet.",
-                inline=False
-            )
-
-        else:
-            normal_lines = []
-            mastered_lines = []
-
-            for sprite_key, sprite_data in inventory.items():
-
-                if sprite_key not in SPRITES:
-                    continue
-
-                sprite_name = SPRITES[sprite_key]["name"]
-
-                if sprite_data.get("mastered"):
-                    mastered_lines.append(
-                        f"⭐ {sprite_name}"
-                    )
-                else:
-                    normal_lines.append(
-                        f"✅ {sprite_name}"
-                    )
-
-            if normal_lines:
-                embed.add_field(
-                    name="Owned",
-                    value="\n".join(normal_lines)[:1024],
-                    inline=False
-                )
-
-            if mastered_lines:
-                embed.add_field(
-                    name="Mastered",
-                    value="\n".join(mastered_lines)[:1024],
-                    inline=False
-                )
-
-        embed.set_footer(
-            text="JARVIS Sprite Collection System"
-        )
-
-        await interaction.response.send_message(
-            embed=embed
-        )
-
-    except Exception as error:
-        print("")
-        print("========== SPRITE INVENTORY ERROR ==========")
-        print(error)
-        print("============================================")
-        traceback.print_exc()
 
 
 # =========================================================
 # /SPRITE_VIEW
-# View one sprite with its image
+# Shows multiple sprite images
 # =========================================================
 
 @bot.tree.command(
     name="sprite_view",
-    description="View a sprite and its image."
-)
-@app_commands.describe(
-    sprite="Choose a sprite."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    description="View one or more sprites and their images."
 )
 async def sprite_view(
-    interaction: discord.Interaction,
-    sprite: str
+    interaction: discord.Interaction
 ):
+
     try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        sprite_info = SPRITES[sprite]
-
-        image_path = sprite_info["image"]
-
-        embed = discord.Embed(
-            title=f"✨ {sprite_info['name']}",
-            description=(
-                f"**Family:** {sprite_info['base']}\n"
-                f"**Variant:** "
-                f"{sprite_info['variant'].replace('_', ' ').title()}"
-            )
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="view"
         )
 
-        if os.path.exists(image_path):
-
-            filename = os.path.basename(image_path)
-
-            sprite_file = discord.File(
-                image_path,
-                filename=filename
-            )
-
-            embed.set_image(
-                url=f"attachment://{filename}"
-            )
-
-            await interaction.response.send_message(
-                embed=embed,
-                file=sprite_file
-            )
-
-        else:
-            embed.add_field(
-                name="Image",
-                value=(
-                    f"⚠️ `{image_path}` has not been uploaded yet."
-                ),
-                inline=False
-            )
-
-            await interaction.response.send_message(
-                embed=embed
-            )
+        await interaction.response.send_message(
+            "🖼️ **VIEW SPRITES**\n\n"
+            "Choose the sprites you want to see.\n"
+            "You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
+        )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE VIEW ERROR ==========")
         print(error)
         print("=======================================")
         traceback.print_exc()
 
+        await send_failure(
+            interaction,
+            error
+        )
+
 
 # =========================================================
 # /SPRITE_COMPARE
-# Compare two users for one sprite
+# Compare multiple sprites between two users
 # =========================================================
 
 @bot.tree.command(
     name="sprite_compare",
-    description="Compare two users for a specific sprite."
+    description="Compare multiple sprites between two users."
 )
 @app_commands.describe(
-    user1="First collector.",
-    user2="Second collector.",
-    sprite="Sprite to compare."
-)
-@app_commands.autocomplete(
-    sprite=sprite_autocomplete
+    user1="First person to compare.",
+    user2="Second person to compare."
 )
 async def sprite_compare(
     interaction: discord.Interaction,
     user1: discord.Member,
-    user2: discord.Member,
-    sprite: str
+    user2: discord.Member
 ):
+
     try:
-        if sprite not in SPRITES:
-            await interaction.response.send_message(
-                "❌ I couldn't find that sprite.",
-                ephemeral=True
-            )
-            return
 
-        person_a = user_has_sprite(
-            user1.id,
-            sprite
+        view = SpriteDualMenuView(
+            owner_id=interaction.user.id,
+            action="compare",
+            compare_user1=user1,
+            compare_user2=user2
         )
 
-        person_b = user_has_sprite(
-            user2.id,
-            sprite
+        await interaction.response.send_message(
+            f"⚖️ **SPRITE COMPARISON**\n\n"
+            f"{user1.mention} **vs** {user2.mention}\n\n"
+            f"Select one or more sprites to compare.\n"
+            f"You can select multiple sprites from either dropdown.",
+            view=view,
+            ephemeral=True
         )
-
-        def sprite_status(data):
-
-            if data is None:
-                return "❌ Does not own"
-
-            if data.get("mastered"):
-                return "⭐ MASTERED"
-
-            return "✅ Owned"
-
-        sprite_info = SPRITES[sprite]
-        sprite_name = sprite_info["name"]
-
-        embed = discord.Embed(
-            title="🔎 JARVIS SPRITE CHECK",
-            description=f"**{sprite_name}**"
-        )
-
-        embed.add_field(
-            name=user1.display_name,
-            value=sprite_status(person_a),
-            inline=True
-        )
-
-        embed.add_field(
-            name=user2.display_name,
-            value=sprite_status(person_b),
-            inline=True
-        )
-
-        # User 1 mastered it, User 2 has not
-        if (
-            person_a is not None
-            and person_a.get("mastered")
-            and (
-                person_b is None
-                or not person_b.get("mastered")
-            )
-        ):
-
-            embed.add_field(
-                name="JARVIS",
-                value=(
-                    f"⭐ {user1.mention} has "
-                    f"**{sprite_name}** mastered.\n\n"
-                    f"{user2.mention}, do you have this mastered?"
-                ),
-                inline=False
-            )
-
-        # User 2 mastered it, User 1 has not
-        elif (
-            person_b is not None
-            and person_b.get("mastered")
-            and (
-                person_a is None
-                or not person_a.get("mastered")
-            )
-        ):
-
-            embed.add_field(
-                name="JARVIS",
-                value=(
-                    f"⭐ {user2.mention} has "
-                    f"**{sprite_name}** mastered.\n\n"
-                    f"{user1.mention}, do you have this mastered?"
-                ),
-                inline=False
-            )
-
-        # Both mastered
-        elif (
-            person_a is not None
-            and person_a.get("mastered")
-            and person_b is not None
-            and person_b.get("mastered")
-        ):
-
-            embed.add_field(
-                name="JARVIS",
-                value=(
-                    "⭐ Both collectors have this sprite mastered."
-                ),
-                inline=False
-            )
-
-        # Show sprite image
-        image_path = sprite_info["image"]
-
-        if os.path.exists(image_path):
-
-            filename = os.path.basename(image_path)
-
-            sprite_file = discord.File(
-                image_path,
-                filename=filename
-            )
-
-            embed.set_thumbnail(
-                url=f"attachment://{filename}"
-            )
-
-            await interaction.response.send_message(
-                embed=embed,
-                file=sprite_file
-            )
-
-        else:
-            await interaction.response.send_message(
-                embed=embed
-            )
 
     except Exception as error:
+
         print("")
         print("========== SPRITE COMPARE ERROR ==========")
         print(error)
         print("==========================================")
         traceback.print_exc()
 
-
-# =========================================================
-# /SPRITE_LIST
-# Display all 47 available sprites
-# =========================================================
-
-@bot.tree.command(
-    name="sprite_list",
-    description="View every sprite in the JARVIS database."
-)
-async def sprite_list(
-    interaction: discord.Interaction
-):
-    try:
-        sprite_names = [
-            info["name"]
-            for info in SPRITES.values()
-        ]
-
-        chunks = []
-
-        for index in range(0, len(sprite_names), 16):
-            chunk = sprite_names[index:index + 16]
-            chunks.append(chunk)
-
-        embed = discord.Embed(
-            title="📚 JARVIS SPRITE DATABASE",
-            description=f"**{len(SPRITES)} sprites available**"
+        await send_failure(
+            interaction,
+            error
         )
-
-        for number, chunk in enumerate(chunks, start=1):
-
-            embed.add_field(
-                name=f"Sprites — Page {number}",
-                value="\n".join(
-                    f"• {name}"
-                    for name in chunk
-                ),
-                inline=False
-            )
-
-        await interaction.response.send_message(
-            embed=embed
-        )
-
-    except Exception as error:
-        print("")
-        print("========== SPRITE LIST ERROR ==========")
-        print(error)
-        print("=======================================")
-        traceback.print_exc()
 
 # =========================================================
 # /JARVIS_LAUGH
