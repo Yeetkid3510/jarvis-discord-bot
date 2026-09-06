@@ -3571,7 +3571,7 @@ async def sprite_compare(
                 )
 
                 embed = discord.Embed(
-                    title=f" {target.display_name}'s Sprite Collection"
+                    title=f"{target.display_name}'s Sprite Collection"
                 )
 
                 embed.set_image(
