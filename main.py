@@ -15,6 +15,10 @@ intents.members = True
 import asyncio
 import datetime
 import sqlite3
+from PIL import Image, ImageDraw, ImageFont
+from io import BytesIO
+import math
+
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 # =========================================================
@@ -745,8 +749,22 @@ SPRITES = {
 SPRITE_DB_PATH = "/app/data/sprites.db"
 
 
+# =========================================================
+# INITIALIZE SPRITE DATABASE
+# =========================================================
+
 def init_sprite_database():
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+
+    # Make sure the persistent folder exists
+    os.makedirs(
+        os.path.dirname(SPRITE_DB_PATH),
+        exist_ok=True
+    )
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -762,51 +780,97 @@ def init_sprite_database():
     conn.close()
 
 
-def add_sprite_to_user(user_id: int, sprite_key: str):
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+# =========================================================
+# ADD SPRITE TO USER
+# =========================================================
+
+def add_sprite_to_user(
+    user_id: int,
+    sprite_key: str
+):
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
         INSERT OR IGNORE INTO sprite_inventory
         (user_id, sprite_key, mastered)
         VALUES (?, ?, 0)
-    """, (user_id, sprite_key))
+    """, (
+        user_id,
+        sprite_key
+    ))
 
     conn.commit()
-    added = cursor.rowcount > 0
+
+    added = (
+        cursor.rowcount > 0
+    )
+
     conn.close()
 
     return added
 
 
-def remove_sprite_from_user(user_id: int, sprite_key: str):
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+# =========================================================
+# REMOVE SPRITE FROM USER
+# =========================================================
+
+def remove_sprite_from_user(
+    user_id: int,
+    sprite_key: str
+):
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
         DELETE FROM sprite_inventory
-        WHERE user_id = ? AND sprite_key = ?
-    """, (user_id, sprite_key))
+        WHERE user_id = ?
+        AND sprite_key = ?
+    """, (
+        user_id,
+        sprite_key
+    ))
 
     conn.commit()
-    removed = cursor.rowcount > 0
+
+    removed = (
+        cursor.rowcount > 0
+    )
+
     conn.close()
 
     return removed
 
+
+# =========================================================
+# SET SPRITE MASTERED STATUS
+# =========================================================
 
 def set_sprite_mastered(
     user_id: int,
     sprite_key: str,
     mastered: bool
 ):
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
         UPDATE sprite_inventory
         SET mastered = ?
-        WHERE user_id = ? AND sprite_key = ?
+        WHERE user_id = ?
+        AND sprite_key = ?
     """, (
         1 if mastered else 0,
         user_id,
@@ -814,14 +878,28 @@ def set_sprite_mastered(
     ))
 
     conn.commit()
-    updated = cursor.rowcount > 0
+
+    updated = (
+        cursor.rowcount > 0
+    )
+
     conn.close()
 
     return updated
 
 
-def get_user_sprite_inventory(user_id: int):
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+# =========================================================
+# GET USER SPRITE INVENTORY
+# =========================================================
+
+def get_user_sprite_inventory(
+    user_id: int
+):
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -829,9 +907,12 @@ def get_user_sprite_inventory(user_id: int):
         FROM sprite_inventory
         WHERE user_id = ?
         ORDER BY sprite_key
-    """, (user_id,))
+    """, (
+        user_id,
+    ))
 
     rows = cursor.fetchall()
+
     conn.close()
 
     return {
@@ -842,17 +923,33 @@ def get_user_sprite_inventory(user_id: int):
     }
 
 
-def user_has_sprite(user_id: int, sprite_key: str):
-    conn = sqlite3.connect(SPRITE_DB_PATH)
+# =========================================================
+# CHECK IF USER HAS SPRITE
+# =========================================================
+
+def user_has_sprite(
+    user_id: int,
+    sprite_key: str
+):
+
+    conn = sqlite3.connect(
+        SPRITE_DB_PATH
+    )
+
     cursor = conn.cursor()
 
     cursor.execute("""
         SELECT mastered
         FROM sprite_inventory
-        WHERE user_id = ? AND sprite_key = ?
-    """, (user_id, sprite_key))
+        WHERE user_id = ?
+        AND sprite_key = ?
+    """, (
+        user_id,
+        sprite_key
+    ))
 
     row = cursor.fetchone()
+
     conn.close()
 
     if row is None:
@@ -861,6 +958,920 @@ def user_has_sprite(user_id: int, sprite_key: str):
     return {
         "mastered": bool(row[0])
     }
+
+
+# =========================================================
+# SPRITE COLLECTION IMAGE GENERATOR
+# Creates one single image containing a user's collection
+# =========================================================
+
+
+# =========================================================
+# COLLECTION FONT
+# =========================================================
+
+def get_collection_font(
+    size: int,
+    bold: bool = False
+):
+
+    try:
+
+        if bold:
+
+            return ImageFont.truetype(
+                "DejaVuSans-Bold.ttf",
+                size
+            )
+
+        return ImageFont.truetype(
+            "DejaVuSans.ttf",
+            size
+        )
+
+    except Exception:
+
+        return ImageFont.load_default()
+
+
+# =========================================================
+# FIT SPRITE IMAGE
+# =========================================================
+
+def fit_sprite_image(
+    image,
+    max_width,
+    max_height
+):
+
+    image = image.copy()
+
+    image.thumbnail(
+        (
+            max_width,
+            max_height
+        ),
+        Image.Resampling.LANCZOS
+    )
+
+    return image
+
+
+# =========================================================
+# BUILD SPRITE COLLECTION IMAGE
+# =========================================================
+
+def build_sprite_collection_image(
+    display_name: str,
+    inventory: dict
+):
+
+    # =====================================================
+    # COLLECTION SETTINGS
+    # =====================================================
+
+    columns = 4
+
+    card_width = 270
+    card_height = 350
+
+    gap = 18
+
+    outer_padding = 30
+
+    header_height = 150
+    footer_height = 80
+
+    owned_sprites = []
+
+
+    # =====================================================
+    # BUILD OWNED SPRITE LIST
+    # Keep collection in SPRITES database order
+    # =====================================================
+
+    for (
+        sprite_key,
+        sprite_info
+    ) in SPRITES.items():
+
+        if sprite_key in inventory:
+
+            sprite_data = (
+                inventory[sprite_key]
+            )
+
+            owned_sprites.append(
+                (
+                    sprite_key,
+                    sprite_info,
+                    sprite_data
+                )
+            )
+
+
+    total_owned = len(
+        owned_sprites
+    )
+
+    mastered_count = sum(
+        1
+        for (
+            _,
+            _,
+            sprite_data
+        ) in owned_sprites
+        if sprite_data.get(
+            "mastered"
+        )
+    )
+
+
+    # =====================================================
+    # CALCULATE IMAGE SIZE
+    # =====================================================
+
+    rows = max(
+        1,
+        math.ceil(
+            max(
+                total_owned,
+                1
+            )
+            / columns
+        )
+    )
+
+    canvas_width = (
+        outer_padding * 2
+        + columns * card_width
+        + (
+            columns - 1
+        ) * gap
+    )
+
+    canvas_height = (
+        header_height
+        + outer_padding
+        + rows * card_height
+        + (
+            rows - 1
+        ) * gap
+        + outer_padding
+        + footer_height
+    )
+
+
+    # =====================================================
+    # BACKGROUND
+    # =====================================================
+
+    canvas = Image.new(
+        "RGB",
+        (
+            canvas_width,
+            canvas_height
+        ),
+        (
+            13,
+            18,
+            28
+        )
+    )
+
+    draw = ImageDraw.Draw(
+        canvas
+    )
+
+
+    # Green outer border
+
+    draw.rectangle(
+        [
+            3,
+            3,
+            canvas_width - 4,
+            canvas_height - 4
+        ],
+        outline=(
+            42,
+            220,
+            77
+        ),
+        width=8
+    )
+
+
+    # =====================================================
+    # HEADER
+    # =====================================================
+
+    title_font = get_collection_font(
+        46,
+        bold=True
+    )
+
+    stat_font = get_collection_font(
+        24,
+        bold=True
+    )
+
+    title = (
+        f"{display_name.upper()}'S "
+        f"SPRITE COLLECTION"
+    )
+
+    title_box = draw.textbbox(
+        (
+            0,
+            0
+        ),
+        title,
+        font=title_font
+    )
+
+    title_width = (
+        title_box[2]
+        - title_box[0]
+    )
+
+    draw.text(
+        (
+            (
+                canvas_width
+                - title_width
+            ) // 2,
+            28
+        ),
+        title,
+        fill=(
+            42,
+            220,
+            77
+        ),
+        font=title_font
+    )
+
+
+    stats = (
+        f"OWNED {total_owned}/47"
+        f"     •     "
+        f"MASTERED {mastered_count}/47"
+    )
+
+    stats_box = draw.textbbox(
+        (
+            0,
+            0
+        ),
+        stats,
+        font=stat_font
+    )
+
+    stats_width = (
+        stats_box[2]
+        - stats_box[0]
+    )
+
+    draw.text(
+        (
+            (
+                canvas_width
+                - stats_width
+            ) // 2,
+            92
+        ),
+        stats,
+        fill=(
+            220,
+            225,
+            230
+        ),
+        font=stat_font
+    )
+
+
+    # =====================================================
+    # EMPTY COLLECTION
+    # =====================================================
+
+    if not owned_sprites:
+
+        empty_font = (
+            get_collection_font(
+                34,
+                bold=True
+            )
+        )
+
+        message = (
+            "NO SPRITES COLLECTED YET"
+        )
+
+        box = draw.textbbox(
+            (
+                0,
+                0
+            ),
+            message,
+            font=empty_font
+        )
+
+        message_width = (
+            box[2]
+            - box[0]
+        )
+
+        draw.text(
+            (
+                (
+                    canvas_width
+                    - message_width
+                ) // 2,
+                header_height
+                + 120
+            ),
+            message,
+            fill=(
+                190,
+                195,
+                205
+            ),
+            font=empty_font
+        )
+
+
+    # =====================================================
+    # CARD FONTS
+    # =====================================================
+
+    name_font = (
+        get_collection_font(
+            24,
+            bold=True
+        )
+    )
+
+    tag_font = (
+        get_collection_font(
+            20,
+            bold=True
+        )
+    )
+
+    variant_font = (
+        get_collection_font(
+            17,
+            bold=True
+        )
+    )
+
+
+    # =====================================================
+    # SPRITE CARDS
+    # =====================================================
+
+    for (
+        index,
+        (
+            sprite_key,
+            sprite_info,
+            sprite_data
+        )
+    ) in enumerate(
+        owned_sprites
+    ):
+
+        row = (
+            index // columns
+        )
+
+        column = (
+            index % columns
+        )
+
+        x = (
+            outer_padding
+            + column
+            * (
+                card_width
+                + gap
+            )
+        )
+
+        y = (
+            header_height
+            + outer_padding
+            + row
+            * (
+                card_height
+                + gap
+            )
+        )
+
+
+        mastered = bool(
+            sprite_data.get(
+                "mastered"
+            )
+        )
+
+        variant = (
+            sprite_info.get(
+                "variant",
+                "normal"
+            )
+        )
+
+
+        # =================================================
+        # CARD COLORS
+        # =================================================
+
+        if variant == "gold":
+
+            border_color = (
+                240,
+                190,
+                25
+            )
+
+            header_color = (
+                128,
+                88,
+                8
+            )
+
+
+        elif (
+            variant
+            == "cheat_master"
+        ):
+
+            border_color = (
+                30,
+                220,
+                95
+            )
+
+            header_color = (
+                13,
+                115,
+                52
+            )
+
+
+        elif (
+            variant
+            == "loot_hacker"
+        ):
+
+            border_color = (
+                177,
+                55,
+                245
+            )
+
+            header_color = (
+                112,
+                25,
+                170
+            )
+
+
+        else:
+
+            border_color = (
+                35,
+                145,
+                235
+            )
+
+            header_color = (
+                26,
+                67,
+                106
+            )
+
+
+        # =================================================
+        # CARD BODY
+        # =================================================
+
+        draw.rounded_rectangle(
+            [
+                x,
+                y,
+                x + card_width,
+                y + card_height
+            ],
+            radius=18,
+            fill=(
+                26,
+                34,
+                48
+            ),
+            outline=border_color,
+            width=5
+        )
+
+
+        # =================================================
+        # VARIANT HEADER
+        # =================================================
+
+        draw.rounded_rectangle(
+            [
+                x,
+                y,
+                x + card_width,
+                y + 42
+            ],
+            radius=15,
+            fill=header_color
+        )
+
+
+        if variant == "normal":
+
+            variant_text = (
+                "BASIC SPRITE"
+            )
+
+
+        elif variant == "gold":
+
+            variant_text = (
+                "GOLD SPRITE"
+            )
+
+
+        elif (
+            variant
+            == "cheat_master"
+        ):
+
+            variant_text = (
+                "CHEAT MASTER"
+            )
+
+
+        elif (
+            variant
+            == "loot_hacker"
+        ):
+
+            variant_text = (
+                "LOOT HACKER"
+            )
+
+
+        else:
+
+            variant_text = (
+                variant
+                .replace(
+                    "_",
+                    " "
+                )
+                .upper()
+            )
+
+
+        variant_box = (
+            draw.textbbox(
+                (
+                    0,
+                    0
+                ),
+                variant_text,
+                font=variant_font
+            )
+        )
+
+        variant_width = (
+            variant_box[2]
+            - variant_box[0]
+        )
+
+        draw.text(
+            (
+                x
+                + (
+                    card_width
+                    - variant_width
+                ) // 2,
+                y + 10
+            ),
+            variant_text,
+            fill="white",
+            font=variant_font
+        )
+
+
+        # =================================================
+        # STATUS BANNER
+        # =================================================
+
+        if mastered:
+
+            status_text = (
+                "MASTERED"
+            )
+
+            status_color = (
+                245,
+                182,
+                32
+            )
+
+
+        else:
+
+            status_text = (
+                "COLLECTED"
+            )
+
+            status_color = (
+                35,
+                190,
+                90
+            )
+
+
+        draw.rounded_rectangle(
+            [
+                x + 12,
+                y + 54,
+                x + 138,
+                y + 90
+            ],
+            radius=7,
+            fill=status_color
+        )
+
+        draw.text(
+            (
+                x + 22,
+                y + 62
+            ),
+            status_text,
+            fill="white",
+            font=tag_font
+        )
+
+
+        # =================================================
+        # SPRITE IMAGE
+        # =================================================
+
+        image_path = os.path.join(
+            BASE_DIR,
+            sprite_info["image"]
+        )
+
+
+        if os.path.isfile(
+            image_path
+        ):
+
+            try:
+
+                sprite_image = (
+                    Image.open(
+                        image_path
+                    )
+                    .convert(
+                        "RGBA"
+                    )
+                )
+
+                sprite_image = (
+                    fit_sprite_image(
+                        sprite_image,
+                        205,
+                        205
+                    )
+                )
+
+                sprite_x = (
+                    x
+                    + (
+                        card_width
+                        - sprite_image.width
+                    ) // 2
+                )
+
+                sprite_y = (
+                    y
+                    + 82
+                    + (
+                        195
+                        - sprite_image.height
+                    ) // 2
+                )
+
+                canvas.paste(
+                    sprite_image,
+                    (
+                        sprite_x,
+                        sprite_y
+                    ),
+                    sprite_image
+                )
+
+
+            except Exception as error:
+
+                print(
+                    "SPRITE CARD IMAGE ERROR:",
+                    sprite_info[
+                        "name"
+                    ],
+                    error
+                )
+
+
+        else:
+
+            print(
+                "SPRITE COLLECTION IMAGE MISSING:",
+                image_path
+            )
+
+            missing_text = (
+                "IMAGE\nMISSING"
+            )
+
+            draw.multiline_text(
+                (
+                    x + 80,
+                    y + 150
+                ),
+                missing_text,
+                fill=(
+                    220,
+                    80,
+                    80
+                ),
+                font=tag_font,
+                align="center"
+            )
+
+
+        # =================================================
+        # SPRITE NAME
+        # =================================================
+
+        sprite_name = (
+            sprite_info["name"]
+        )
+
+        current_font = (
+            name_font
+        )
+
+
+        if len(
+            sprite_name
+        ) > 19:
+
+            current_font = (
+                get_collection_font(
+                    19,
+                    bold=True
+                )
+            )
+
+
+        elif len(
+            sprite_name
+        ) > 14:
+
+            current_font = (
+                get_collection_font(
+                    21,
+                    bold=True
+                )
+            )
+
+
+        name_box = draw.textbbox(
+            (
+                0,
+                0
+            ),
+            sprite_name,
+            font=current_font
+        )
+
+        name_width = (
+            name_box[2]
+            - name_box[0]
+        )
+
+        draw.text(
+            (
+                x
+                + (
+                    card_width
+                    - name_width
+                ) // 2,
+                y
+                + card_height
+                - 48
+            ),
+            sprite_name,
+            fill="white",
+            font=current_font
+        )
+
+
+    # =====================================================
+    # FOOTER
+    # =====================================================
+
+    footer_y = (
+        canvas_height
+        - footer_height
+    )
+
+    draw.line(
+        [
+            outer_padding,
+            footer_y,
+            canvas_width
+            - outer_padding,
+            footer_y
+        ],
+        fill=(
+            42,
+            220,
+            77
+        ),
+        width=3
+    )
+
+
+    footer_font = (
+        get_collection_font(
+            20,
+            bold=True
+        )
+    )
+
+    footer_text = (
+        "JARVIS • SPRITE COLLECTION TRACKER"
+    )
+
+    footer_box = draw.textbbox(
+        (
+            0,
+            0
+        ),
+        footer_text,
+        font=footer_font
+    )
+
+    footer_width = (
+        footer_box[2]
+        - footer_box[0]
+    )
+
+    draw.text(
+        (
+            (
+                canvas_width
+                - footer_width
+            ) // 2,
+            footer_y + 25
+        ),
+        footer_text,
+        fill=(
+            180,
+            185,
+            195
+        ),
+        font=footer_font
+    )
+
+
+    # =====================================================
+    # RETURN IMAGE IN MEMORY
+    # =====================================================
+
+    output = BytesIO()
+
+    canvas.save(
+        output,
+        format="PNG",
+        optimize=True
+    )
+
+    output.seek(0)
+
+    return output
+
 # =========================================================
 # BOT
 # =========================================================
@@ -2524,6 +3535,65 @@ async def sprite_compare(
             interaction,
             error
         )
+        # =========================================================
+        # /SPRITE_COLLECTION
+        # Creates ONE image showing the entire collection
+        # =========================================================
+
+        @bot.tree.command(
+            name="sprite_collection",
+            description="View a user's sprite collection as one image."
+        )
+        @app_commands.describe(
+            user="Leave blank to view your own collection."
+        )
+        async def sprite_collection(
+            interaction: discord.Interaction,
+            user: discord.Member | None = None
+        ):
+            try:
+                await interaction.response.defer()
+
+                target = user or interaction.user
+
+                inventory = get_user_sprite_inventory(
+                    target.id
+                )
+
+                collection_image = build_sprite_collection_image(
+                    target.display_name,
+                    inventory
+                )
+
+                file = discord.File(
+                    collection_image,
+                    filename="sprite_collection.png"
+                )
+
+                embed = discord.Embed(
+                    title=f" {target.display_name}'s Sprite Collection"
+                )
+
+                embed.set_image(
+                    url="attachment://sprite_collection.png"
+                )
+
+                await interaction.followup.send(
+                    embed=embed,
+                    file=file
+                )
+
+            except Exception as error:
+                print("")
+                print("========== SPRITE COLLECTION ERROR ==========")
+                print(error)
+                print("=============================================")
+                traceback.print_exc()
+
+                await interaction.followup.send(
+                    "JARVIS couldn't build the collection image.",
+                    ephemeral=True
+                )
 
 # =========================================================
 # /JARVIS_LAUGH
