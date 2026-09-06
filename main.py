@@ -3485,7 +3485,65 @@ async def sprite_view(
             error
         )
 
+# =========================================================
+# /SPRITE_COLLECTION
+# Creates ONE image showing the entire collection
+# =========================================================
 
+@bot.tree.command(
+    name="sprite_collection",
+    description="View a user's sprite collection as one image."
+)
+@app_commands.describe(
+    user="Leave blank to view your own collection."
+)
+async def sprite_collection(
+    interaction: discord.Interaction,
+    user: discord.Member | None = None
+):
+    try:
+        await interaction.response.defer()
+
+        target = user or interaction.user
+
+        inventory = get_user_sprite_inventory(
+            target.id
+        )
+
+        collection_image = build_sprite_collection_image(
+            target.display_name,
+            inventory
+        )
+
+        file = discord.File(
+            collection_image,
+            filename="sprite_collection.png"
+        )
+
+        embed = discord.Embed(
+            title=f"{target.display_name}'s Sprite Collection"
+        )
+
+        embed.set_image(
+            url="attachment://sprite_collection.png"
+        )
+
+        await interaction.followup.send(
+            embed=embed,
+            file=file
+        )
+
+    except Exception as error:
+        print("")
+        print("========== SPRITE COLLECTION ERROR ==========")
+        print(error)
+        print("=============================================")
+        traceback.print_exc()
+
+        await interaction.followup.send(
+            "JARVIS couldn't build the collection image.",
+            ephemeral=True
+        )
 # =========================================================
 # /SPRITE_COMPARE
 # Compare multiple sprites between two users
@@ -3535,65 +3593,7 @@ async def sprite_compare(
             interaction,
             error
         )
-        # =========================================================
-        # /SPRITE_COLLECTION
-        # Creates ONE image showing the entire collection
-        # =========================================================
-
-        @bot.tree.command(
-            name="sprite_collection",
-            description="View a user's sprite collection as one image."
-        )
-        @app_commands.describe(
-            user="Leave blank to view your own collection."
-        )
-        async def sprite_collection(
-            interaction: discord.Interaction,
-            user: discord.Member | None = None
-        ):
-            try:
-                await interaction.response.defer()
-
-                target = user or interaction.user
-
-                inventory = get_user_sprite_inventory(
-                    target.id
-                )
-
-                collection_image = build_sprite_collection_image(
-                    target.display_name,
-                    inventory
-                )
-
-                file = discord.File(
-                    collection_image,
-                    filename="sprite_collection.png"
-                )
-
-                embed = discord.Embed(
-                    title=f"{target.display_name}'s Sprite Collection"
-                )
-
-                embed.set_image(
-                    url="attachment://sprite_collection.png"
-                )
-
-                await interaction.followup.send(
-                    embed=embed,
-                    file=file
-                )
-
-            except Exception as error:
-                print("")
-                print("========== SPRITE COLLECTION ERROR ==========")
-                print(error)
-                print("=============================================")
-                traceback.print_exc()
-
-                await interaction.followup.send(
-                    "JARVIS couldn't build the collection image.",
-                    ephemeral=True
-                )
+        
 
 # =========================================================
 # /JARVIS_LAUGH
