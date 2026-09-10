@@ -18,6 +18,10 @@ import sqlite3
 from PIL import Image, ImageDraw, ImageFont
 from io import BytesIO
 import math
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 
 
 bot = commands.Bot(command_prefix="!", intents=intents)
@@ -2069,6 +2073,555 @@ async def ask_gemini(
         traceback.print_exc()
 
         raise
+
+
+# =========================================================
+# FORTNITE X CODE WATCHER
+# Watches selected X accounts for new original posts, scans text
+# and attached images, and sends detected codes to Discord.
+# =========================================================
+
+CODEWATCH_X_USERNAMES = (
+    "ConfusedRibbet",
+    "zang1x5",
+    "krch852",
+)
+CODEWATCH_DB_PATH = "/app/data/codewatch.db"
+CODEWATCH_X_BEARER_TOKEN = os.getenv("X_BEARER_TOKEN", "").strip()
+CODEWATCH_DEFAULT_CHANNEL_ID = os.getenv("CODEWATCH_CHANNEL_ID", "").strip()
+CODEWATCH_INTERVAL_SECONDS = max(
+    5,
+    int(os.getenv("CODEWATCH_INTERVAL_SECONDS", "15"))
+)
+
+# Epic/Fortnite product codes are commonly grouped with hyphens.
+# This intentionally supports both 4- and 5-character groups.
+CODEWATCH_CODE_RE = re.compile(
+    r"\b(?:[A-Z0-9]{4,5}-){2,4}[A-Z0-9]{4,5}\b",
+    re.I
+)
+
+
+def init_codewatch_database():
+    os.makedirs(
+        os.path.dirname(CODEWATCH_DB_PATH),
+        exist_ok=True
+    )
+
+    conn = sqlite3.connect(CODEWATCH_DB_PATH)
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS codewatch_state (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS codewatch_seen_codes (
+            code TEXT PRIMARY KEY,
+            post_id TEXT,
+            detected_at TEXT NOT NULL
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+def codewatch_get_state(key: str, default: str = "") -> str:
+    conn = sqlite3.connect(CODEWATCH_DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT value FROM codewatch_state WHERE key = ?",
+        (key,)
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return row[0] if row else default
+
+
+def codewatch_set_state(key: str, value: str):
+    conn = sqlite3.connect(CODEWATCH_DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO codewatch_state (key, value)
+        VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    """, (key, str(value)))
+    conn.commit()
+    conn.close()
+
+
+def codewatch_is_enabled() -> bool:
+    return codewatch_get_state("enabled", "1") == "1"
+
+
+def codewatch_set_enabled(enabled: bool):
+    codewatch_set_state("enabled", "1" if enabled else "0")
+
+
+def codewatch_get_channel_id() -> Optional[int]:
+    value = codewatch_get_state(
+        "channel_id",
+        CODEWATCH_DEFAULT_CHANNEL_ID
+    ).strip()
+
+    if not value:
+        return None
+
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
+def codewatch_set_channel_id(channel_id: int):
+    codewatch_set_state("channel_id", str(channel_id))
+
+
+def codewatch_code_seen(code: str) -> bool:
+    conn = sqlite3.connect(CODEWATCH_DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT 1 FROM codewatch_seen_codes WHERE code = ?",
+        (code,)
+    )
+    seen = cursor.fetchone() is not None
+    conn.close()
+    return seen
+
+
+def codewatch_mark_code(code: str, post_id: str):
+    conn = sqlite3.connect(CODEWATCH_DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT OR IGNORE INTO codewatch_seen_codes
+        (code, post_id, detected_at)
+        VALUES (?, ?, ?)
+    """, (
+        code,
+        post_id,
+        datetime.datetime.now(datetime.timezone.utc).isoformat()
+    ))
+    conn.commit()
+    conn.close()
+
+
+def extract_fortnite_codes(text: str) -> list[str]:
+    if not text:
+        return []
+
+    results = []
+
+    for match in CODEWATCH_CODE_RE.findall(text.upper()):
+        code = match.strip().upper()
+        parts = code.split("-")
+
+        # Ignore the standard all-numeric Fortnite Creative island-code shape.
+        if (
+            len(parts) == 3
+            and all(len(part) == 4 for part in parts)
+            and all(part.isdigit() for part in parts)
+        ):
+            continue
+
+        if code not in results:
+            results.append(code)
+
+    return results
+
+
+def _codewatch_http_json(
+    url: str,
+    headers: Optional[dict] = None,
+    params: Optional[dict] = None
+):
+    if params:
+        query = urllib.parse.urlencode(params)
+        separator = "&" if "?" in url else "?"
+        url = f"{url}{separator}{query}"
+
+    request = urllib.request.Request(
+        url,
+        headers=headers or {}
+    )
+
+    with urllib.request.urlopen(request, timeout=20) as response:
+        payload = response.read()
+
+    return json.loads(payload.decode("utf-8"))
+
+
+def _codewatch_http_bytes(url: str):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 JarvisCodeWatcher/1.0"
+        }
+    )
+
+    with urllib.request.urlopen(request, timeout=20) as response:
+        data = response.read()
+        mime_type = response.headers.get_content_type()
+
+    return data, mime_type
+
+
+async def codewatch_x_json(url: str, params: Optional[dict] = None):
+    headers = {
+        "Authorization": f"Bearer {CODEWATCH_X_BEARER_TOKEN}",
+        "User-Agent": "JarvisFortniteCodeWatcher/1.0"
+    }
+
+    return await asyncio.to_thread(
+        _codewatch_http_json,
+        url,
+        headers,
+        params
+    )
+
+
+async def codewatch_get_x_user_id(username: str) -> str:
+    state_key = f"x_user_id:{username.lower()}"
+    cached = codewatch_get_state(state_key, "")
+    if cached:
+        return cached
+
+    encoded_username = urllib.parse.quote(username)
+    payload = await codewatch_x_json(
+        f"https://api.x.com/2/users/by/username/{encoded_username}"
+    )
+
+    user_id = str(payload.get("data", {}).get("id", ""))
+
+    if not user_id:
+        raise RuntimeError(
+            f"Could not resolve X user @{username}."
+        )
+
+    codewatch_set_state(state_key, user_id)
+    return user_id
+
+
+
+async def codewatch_fetch_posts(user_id: str, username: str):
+    params = {
+        "max_results": 10,
+        "exclude": "retweets,replies",
+        "tweet.fields": "created_at,attachments",
+        "expansions": "attachments.media_keys",
+        "media.fields": "media_key,type,url,preview_image_url,alt_text"
+    }
+
+    last_post_key = f"last_post_id:{username.lower()}"
+    last_post_id = codewatch_get_state(last_post_key, "")
+    if last_post_id:
+        params["since_id"] = last_post_id
+
+    payload = await codewatch_x_json(
+        f"https://api.x.com/2/users/{user_id}/tweets",
+        params=params
+    )
+
+    posts = payload.get("data", []) or []
+    media = payload.get("includes", {}).get("media", []) or []
+
+    media_by_key = {
+        item.get("media_key"): item
+        for item in media
+        if item.get("media_key")
+    }
+
+    return posts, media_by_key
+
+
+async def codewatch_scan_image(image_url: str) -> list[str]:
+    try:
+        image_bytes, mime_type = await asyncio.to_thread(
+            _codewatch_http_bytes,
+            image_url
+        )
+
+        if not mime_type.startswith("image/"):
+            mime_type = "image/jpeg"
+
+        prompt = (
+            "Inspect this image only for Fortnite/Epic redemption codes. "
+            "Return every visible candidate code exactly as written, one per line. "
+            "Codes are usually groups of 4 or 5 letters/numbers separated by hyphens. "
+            "Do not describe the image. If there is no plausible redemption code, "
+            "reply NONE."
+        )
+
+        response = await gemini_client.aio.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=[
+                prompt,
+                types.Part.from_bytes(
+                    data=image_bytes,
+                    mime_type=mime_type
+                )
+            ]
+        )
+
+        return extract_fortnite_codes(response.text or "")
+
+    except Exception as error:
+        print(
+            "CODEWATCH IMAGE SCAN ERROR:",
+            error
+        )
+        return []
+
+
+async def codewatch_resolve_channel():
+    channel_id = codewatch_get_channel_id()
+
+    if channel_id is None:
+        return None
+
+    channel = bot.get_channel(channel_id)
+
+    if channel is None:
+        try:
+            channel = await bot.fetch_channel(channel_id)
+        except Exception:
+            return None
+
+    return channel
+
+
+async def codewatch_send_alert(
+    code: str,
+    post_id: str,
+    source: str,
+    post_text: str = "",
+    username: str = "ConfusedRibbet"
+):
+    channel = await codewatch_resolve_channel()
+
+    if channel is None:
+        print(
+            "CODEWATCH: No notification channel is configured. "
+            "Use /codewatch_channel in Discord."
+        )
+        return
+
+    post_url = (
+        f"https://x.com/{username}/status/{post_id}"
+        if post_id and post_id != "TEST"
+        else f"https://x.com/{username}"
+    )
+
+    embed = discord.Embed(
+        title="🚨 Fortnite Code Detected",
+        description=(
+            f"**Code:** `{code}`\n"
+            f"**Source:** {source}\n"
+            f"**X account:** @{username}"
+        ),
+        color=0x2ECC71
+    )
+
+    if post_text:
+        clean_text = post_text.strip()
+        if len(clean_text) > 700:
+            clean_text = clean_text[:697] + "..."
+        embed.add_field(
+            name="Post",
+            value=clean_text,
+            inline=False
+        )
+
+    embed.add_field(
+        name="Redeem",
+        value=(
+            "Open Epic/Fortnite using the button below and paste the code immediately."
+        ),
+        inline=False
+    )
+
+    view = discord.ui.View()
+    view.add_item(
+        discord.ui.Button(
+            label="Open Fortnite Redeem",
+            url="https://www.fortnite.com/redeem"
+        )
+    )
+    view.add_item(
+        discord.ui.Button(
+            label="View X Post",
+            url=post_url
+        )
+    )
+
+    await channel.send(
+        content=f"@here **CODE DROP:** `{code}`",
+        embed=embed,
+        view=view,
+        allowed_mentions=discord.AllowedMentions(
+            everyone=True,
+            roles=False,
+            users=False
+        )
+    )
+
+
+async def codewatch_process_post(
+    post: dict,
+    media_by_key: dict,
+    username: str
+):
+    post_id = str(post.get("id", ""))
+    text = post.get("text", "") or ""
+
+    found_codes = []
+
+    for code in extract_fortnite_codes(text):
+        found_codes.append((code, "X post text"))
+
+    attachments = post.get("attachments", {}) or {}
+    media_keys = attachments.get("media_keys", []) or []
+
+    for media_key in media_keys:
+        media = media_by_key.get(media_key, {})
+        media_type = media.get("type", "")
+
+        image_url = None
+        if media_type == "photo":
+            image_url = media.get("url")
+        else:
+            image_url = media.get("preview_image_url")
+
+        if not image_url:
+            continue
+
+        image_codes = await codewatch_scan_image(image_url)
+
+        for code in image_codes:
+            if not any(existing[0] == code for existing in found_codes):
+                found_codes.append((code, "attached image"))
+
+    for code, source in found_codes:
+        if codewatch_code_seen(code):
+            continue
+
+        codewatch_mark_code(code, post_id)
+
+        await codewatch_send_alert(
+            code=code,
+            post_id=post_id,
+            source=source,
+            post_text=text,
+            username=username
+        )
+
+        print(
+            f"CODEWATCH DETECTED: {code} "
+            f"from @{username} post {post_id}"
+        )
+
+
+async def codewatch_loop():
+    await bot.wait_until_ready()
+
+    accounts_text = ", ".join(
+        f"@{username}" for username in CODEWATCH_X_USERNAMES
+    )
+    print(
+        f"CODEWATCH: watcher task started for {accounts_text}."
+    )
+
+    while not bot.is_closed():
+        if not codewatch_is_enabled():
+            await asyncio.sleep(CODEWATCH_INTERVAL_SECONDS)
+            continue
+
+        if not CODEWATCH_X_BEARER_TOKEN:
+            print(
+                "CODEWATCH PAUSED: X_BEARER_TOKEN is missing."
+            )
+            await asyncio.sleep(60)
+            continue
+
+        rate_limited = False
+
+        for username in CODEWATCH_X_USERNAMES:
+            try:
+                user_id = await codewatch_get_x_user_id(username)
+                posts, media_by_key = await codewatch_fetch_posts(
+                    user_id,
+                    username
+                )
+
+                last_post_key = f"last_post_id:{username.lower()}"
+                last_post_id = codewatch_get_state(last_post_key, "")
+
+                # First successful check for each account only primes its
+                # newest current post, preventing alerts for old code drops.
+                if not last_post_id:
+                    if posts:
+                        newest_id = max(
+                            str(post.get("id", "0"))
+                            for post in posts
+                        )
+                        codewatch_set_state(last_post_key, newest_id)
+                        print(
+                            f"CODEWATCH: @{username} timeline primed. "
+                            "Only newer posts will trigger alerts."
+                        )
+                    continue
+
+                if posts:
+                    posts_sorted = sorted(
+                        posts,
+                        key=lambda item: int(item.get("id", "0"))
+                    )
+
+                    for post in posts_sorted:
+                        await codewatch_process_post(
+                            post,
+                            media_by_key,
+                            username
+                        )
+
+                    newest_id = max(
+                        str(post.get("id", "0"))
+                        for post in posts
+                    )
+                    codewatch_set_state(last_post_key, newest_id)
+
+            except urllib.error.HTTPError as error:
+                try:
+                    body = error.read().decode(
+                        "utf-8",
+                        errors="replace"
+                    )
+                except Exception:
+                    body = ""
+
+                print(
+                    f"CODEWATCH X HTTP ERROR for @{username} "
+                    f"{error.code}: {body[:500]}"
+                )
+
+                # A billing/rate-limit response usually applies to the token,
+                # so stop checking the remaining accounts this cycle.
+                if error.code in (402, 429):
+                    rate_limited = True
+                    break
+
+            except Exception as error:
+                # One unavailable account should not stop the other watchers.
+                print(f"CODEWATCH ERROR for @{username}:", error)
+                traceback.print_exc()
+
+        if rate_limited:
+            await asyncio.sleep(60)
+        else:
+            await asyncio.sleep(CODEWATCH_INTERVAL_SECONDS)
 
 
 # =========================================================
@@ -4943,14 +5496,176 @@ async def barndoorproto(interaction: discord.Interaction):
         traceback.print_exc()
 
 # =========================================================
+# FORTNITE CODE WATCHER COMMANDS
+# =========================================================
+
+
+def _codewatch_admin(interaction: discord.Interaction) -> bool:
+    user = interaction.user
+    return (
+        isinstance(user, discord.Member)
+        and user.guild_permissions.administrator
+    )
+
+
+@bot.tree.command(
+    name="codewatch_status",
+    description="Show the Fortnite X code watcher status."
+)
+async def codewatch_status(interaction: discord.Interaction):
+    enabled = codewatch_is_enabled()
+    channel_id = codewatch_get_channel_id()
+    token_ready = bool(CODEWATCH_X_BEARER_TOKEN)
+    channel_text = (
+        f"<#{channel_id}>"
+        if channel_id
+        else "Not configured"
+    )
+
+    account_lines = []
+    for username in CODEWATCH_X_USERNAMES:
+        last_post_id = codewatch_get_state(
+            f"last_post_id:{username.lower()}",
+            ""
+        )
+        account_lines.append(
+            f"• **@{username}** — "
+            f"{'READY' if last_post_id else 'INITIALIZING'}"
+        )
+
+    accounts_status = "\n".join(account_lines)
+
+    await interaction.response.send_message(
+        "**JARVIS Fortnite Code Watcher**\n\n"
+        f"Watcher: **{'ON' if enabled else 'OFF'}**\n"
+        f"X API token: **{'READY' if token_ready else 'MISSING'}**\n"
+        f"Alert channel: {channel_text}\n"
+        f"Check interval: **{CODEWATCH_INTERVAL_SECONDS}s**\n\n"
+        f"**Monitored accounts:**\n{accounts_status}",
+        ephemeral=True
+    )
+
+
+@bot.tree.command(
+    name="codewatch_on",
+    description="Turn on the Fortnite X code watcher."
+)
+async def codewatch_on(interaction: discord.Interaction):
+    if not _codewatch_admin(interaction):
+        await interaction.response.send_message(
+            "Administrator permission is required for this command.",
+            ephemeral=True
+        )
+        return
+
+    codewatch_set_enabled(True)
+
+    accounts_text = ", ".join(
+        f"@{username}" for username in CODEWATCH_X_USERNAMES
+    )
+
+    await interaction.response.send_message(
+        f"Code Watch is **ON** for {accounts_text}.",
+        ephemeral=True
+    )
+
+
+@bot.tree.command(
+    name="codewatch_off",
+    description="Turn off the Fortnite X code watcher."
+)
+async def codewatch_off(interaction: discord.Interaction):
+    if not _codewatch_admin(interaction):
+        await interaction.response.send_message(
+            "Administrator permission is required for this command.",
+            ephemeral=True
+        )
+        return
+
+    codewatch_set_enabled(False)
+
+    await interaction.response.send_message(
+        "Code Watch is **OFF**.",
+        ephemeral=True
+    )
+
+
+@bot.tree.command(
+    name="codewatch_channel",
+    description="Set the Discord channel where Fortnite code alerts are sent."
+)
+@app_commands.describe(channel="Channel for code-drop alerts")
+async def codewatch_channel(
+    interaction: discord.Interaction,
+    channel: discord.TextChannel
+):
+    if not _codewatch_admin(interaction):
+        await interaction.response.send_message(
+            "Administrator permission is required for this command.",
+            ephemeral=True
+        )
+        return
+
+    codewatch_set_channel_id(channel.id)
+
+    await interaction.response.send_message(
+        f"Fortnite code alerts will be sent to {channel.mention}.",
+        ephemeral=True
+    )
+
+
+@bot.tree.command(
+    name="codewatch_test",
+    description="Send a test Fortnite code-drop alert."
+)
+async def codewatch_test(interaction: discord.Interaction):
+    if not _codewatch_admin(interaction):
+        await interaction.response.send_message(
+            "Administrator permission is required for this command.",
+            ephemeral=True
+        )
+        return
+
+    channel = await codewatch_resolve_channel()
+
+    if channel is None:
+        await interaction.response.send_message(
+            "Set an alert channel first with `/codewatch_channel`.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.defer(ephemeral=True)
+
+    await codewatch_send_alert(
+        code="TEST1-TEST2-TEST3-TEST4",
+        post_id="TEST",
+        source="Jarvis test",
+        post_text="This is a test alert. No real code was redeemed.",
+        username=CODEWATCH_X_USERNAMES[0]
+    )
+
+    await interaction.followup.send(
+        f"Test alert sent to {channel.mention}.",
+        ephemeral=True
+    )
+
+
+# =========================================================
 # READY
 # =========================================================
 
 @bot.event
 async def on_ready():
     try:
-        # Initialize persistent sprite database
+        # Initialize persistent databases
         init_sprite_database()
+        init_codewatch_database()
+
+        # Start Code Watch once. on_ready can fire again after reconnects.
+        codewatch_task = getattr(bot, "codewatch_task", None)
+        if codewatch_task is None or codewatch_task.done():
+            bot.codewatch_task = asyncio.create_task(codewatch_loop())
 
         print("")
         print("========================================")
@@ -4963,6 +5678,14 @@ async def on_ready():
 
         print(f"Connected to {len(bot.guilds)} server(s)")
         print("Sprite database: ONLINE")
+        print(f"Code Watch: {'ON' if codewatch_is_enabled() else 'OFF'}")
+        print(
+            "Code Watch accounts: "
+            + ", ".join(
+                f"@{username}"
+                for username in CODEWATCH_X_USERNAMES
+            )
+        )
         print("========================================")
         print("")
 
@@ -4986,4 +5709,3 @@ if not discord_token:
     raise RuntimeError("DISCORD_TOKEN is missing.")
 
 bot.run(discord_token)
-
