@@ -430,6 +430,9 @@ async def ask_gemini(
                 system_instruction=JARVIS_PERSONALITY,
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(
                     disable=True
+                ),
+                thinking_config=types.ThinkingConfig(
+                    thinking_level="minimal"
                 )
             ),
         )
