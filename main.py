@@ -107,9 +107,6 @@ SPECIAL_USERS = {
             "force Beatles or Fortnite references into unrelated conversations when said user is mentioned."
         ),
     },
-  
-        
-    },
 
     # =====================================================
     # MISU
