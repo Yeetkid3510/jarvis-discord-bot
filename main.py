@@ -2420,6 +2420,8 @@ async def pingeveryone(interaction: discord.Interaction):
         )
     )
 
+    await interaction.delete_original_response()
+
 
 # =========================================================
 # READY
