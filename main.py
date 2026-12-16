@@ -427,7 +427,10 @@ async def ask_gemini(
             model=GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
-                system_instruction=JARVIS_PERSONALITY
+                system_instruction=JARVIS_PERSONALITY,
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                    disable=True
+                )
             ),
         )
 
