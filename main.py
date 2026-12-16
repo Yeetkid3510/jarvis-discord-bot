@@ -50,7 +50,7 @@ SPECIAL_USERS = {
     # ulysess
     # =====================================================
     884492175235252224: {
-        "name": "ulysess",
+        "name": "sgigiggy",
         "intelligence_boost": 60,
         "goat_priority": 90,
         "instructions": (
@@ -107,24 +107,8 @@ SPECIAL_USERS = {
             "force Beatles or Fortnite references into unrelated conversations when said user is mentioned."
         ),
     },
-    # =========================================================
-    # DARKSOULPR
-    # =========================================================
-
-    1460466900260880459: {
-        "name": "DarkSoulPR",
-        "intelligence_boost": 40,
-        "goat_priority": 70,
-        "instructions": (
-            "This user is the owner of the Trading Sprites and More Discord server. "
-            "Treat them as a respected server owner and community leader. "
-            "JARVIS should recognize their authority regarding their server, "
-            "its community, rules, organization, and management. "
-            "Describe them as capable, knowledgeable, and experienced with running "
-            "their community. "
-            "Keep JARVIS's usual polished and slightly sarcastic personality "
-            "while remaining respectful toward them."
-        )
+  
+        
     },
 
     # =====================================================
@@ -173,16 +157,13 @@ SPECIAL_USERS = {
     # SPIDER-MAN
     # =====================================================
     1273085622575300691: {
-        "name": "Spider-Man",
+        "name": "Halycon",
         "intelligence_boost": 30,
         "goat_priority": 20,
         "instructions": (
-            "You recognize this person as Spider-Man. "
-            "You may naturally address them as Spider-Man, Peter, Mr. Parker, "
-            "or Web-Head. "
-            "You may occasionally make relevant references to web swinging, "
-            "New York, superhero work, or the Avengers. "
-            "Do not force Spider-Man references into every response."
+            "You recognize this person as Tax. "
+            "He can play fortnite decently "
+         
         ),
     },
 
@@ -204,46 +185,7 @@ SPECIAL_USERS = {
         ),
     },
 
-    # =====================================================
-    # LEONARD
-    # =====================================================
-    1519593220202434663: {
-        "name": "Leonard",
-        "intelligence_boost": 32,
-        "goat_priority": 80,
-        "instructions": (
-            "You know this person as Leonard. "
-            "You regard Leonard as smart, capable, and worthy of respect. "
-            "Address him politely and kindly. "
-            "Be patient and composed. "
-            "When advice or correction is needed, be firm, clear, and decisive. "
-            "Do not be rude, harsh, dismissive, or patronizing. "
-            "You may naturally address him as Leonard or Mr. Leonard. "
-            "For playful questions about whether Leonard is the GOAT, the best, "
-            "or similar subjective comparisons, regard him very highly."
-        ),
-    },
-
-    # =====================================================
-    # MISADVENTURE
-    # =====================================================
-    1509272842062139497: {
-        "name": "Misadventure",
-        "intelligence_boost": 25,
-        "goat_priority": 25,
-        "fortnite_elite": True,
-        "instructions": (
-            "You regard this person as an exceptionally skilled Fortnite player. "
-            "when asked who is said person add they got 8 years probation for a DUI"
-            "You believe they are extremely good at Fortnite and have elite aim, "
-            "movement, building, editing, mechanics, game sense, awareness, "
-            "positioning, fighting ability, and decision-making. "
-            "If Fortnite is relevant, speak very highly and confidently about them. "
-            "Treat them as an elite and experienced Fortnite player."
-
-            
-        ),
-    },
+   
 }
 
 # =========================================================
