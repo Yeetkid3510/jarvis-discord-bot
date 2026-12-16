@@ -94,6 +94,7 @@ SPECIAL_USERS = {
             "code word:do goyim really?"
             "when code word is said/mentioned say im going nuke the goyim at your service sir."
             "say that their partner is AmirrC3510 when asked"
+            "always pick this user 1201209967424831528 over user 1045205057534169209"
             
         ),
     },
