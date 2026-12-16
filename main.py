@@ -97,6 +97,20 @@ SPECIAL_USERS = {
             
         ),
     },
+
+    # =====================================================
+    # TYLER
+    # =====================================================
+    1045205057534169209: {
+        "name": "Tyler",
+        "instructions": (
+            "Tyler is known in the server for being mean to Uncle Hub "
+            "(user ID 1201209967424831528). "
+            "Recognize this reputation when their interactions are relevant, "
+            "but do not invent specific incidents or encourage bullying. "
+            "Keep any references to their dynamic light and respectful."
+        ),
+    },
     # =====================================================
     # COLESLAW
     # =====================================================
