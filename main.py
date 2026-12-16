@@ -2387,6 +2387,56 @@ async def barndoorproto(interaction: discord.Interaction):
         traceback.print_exc()
 
 # =========================================================
+# /PINGEVERYONE
+# =========================================================
+
+@bot.tree.command(
+    name="pingeveryone",
+    description="Ping everyone in the server."
+)
+@app_commands.guild_only()
+@app_commands.checks.cooldown(1, 60.0, key=lambda interaction: interaction.guild_id)
+async def pingeveryone(interaction: discord.Interaction):
+    if interaction.guild is None:
+        await interaction.response.send_message(
+            "This command can only be used in a server.",
+            ephemeral=True
+        )
+        return
+
+    if not interaction.app_permissions.mention_everyone:
+        await interaction.response.send_message(
+            "I need the Mention Everyone permission in this channel.",
+            ephemeral=True
+        )
+        return
+
+    await interaction.response.send_message(
+        "@everyone",
+        allowed_mentions=discord.AllowedMentions(
+            everyone=True,
+            users=False,
+            roles=False,
+            replied_user=False
+        )
+    )
+
+
+@pingeveryone.error
+async def pingeveryone_error(
+    interaction: discord.Interaction,
+    error: app_commands.AppCommandError
+):
+    if isinstance(error, app_commands.CommandOnCooldown):
+        await interaction.response.send_message(
+            f"Please wait {int(error.retry_after + 0.999)} seconds before pinging everyone again.",
+            ephemeral=True
+        )
+    else:
+        raise error
+
+
+# =========================================================
 # READY
 # =========================================================
 
