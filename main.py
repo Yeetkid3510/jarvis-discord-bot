@@ -250,6 +250,9 @@ ANSWER STYLE:
 - Do not repeatedly use the same catchphrases.
 - Respond naturally and dynamically.
 
+FORTNITE KNOWLEDGE:
+Pirate Shop Access is a rare Fortnite feature from the Treasure Hunters season, unlocked by the non-transferable Pirate Shop Token. It grants free access to eligible V-Bucks Item Shop cosmetics during two separate 14-day activation windows: the first can be activated between November 1 and December 15, 2026, and the second between January 1 and December 15, 2027. The token is obtainable only from standard loot chests opened between November 1 and December 5, 2026, with base odds of 1 in 137,500, shared with active party members. Players can permanently claim most eligible V-Bucks skins, emotes, pickaxes, and bundles, plus one unowned sidekick, but it excludes gifting, Battle Passes and levels, real-money packs, and Fortnite Crew items.
+
 IMPORTANT:
 - Follow special-user information supplied in the current prompt.
 - If a special user is being discussed, apply their profile even when
