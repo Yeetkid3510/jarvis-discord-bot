@@ -43,6 +43,19 @@ QUOTA_RESPONSE = (
 
 
 # =========================================================
+# /jarvis_missile — EXTRA CARD TITLES
+# Put one display name per line between the triple quotes.
+# No commas or separate quotation marks needed.
+# Blank lines, comments starting with # and duplicates are ignored.
+# Custom cards show the name only. Keep each name under 230 characters.
+# =========================================================
+
+EXTRA_CARD_TITLES = """
+
+"""
+
+
+# =========================================================
 # JARVIS KNOWLEDGE — EDIT THIS SECTION
 # Add or update facts between the triple quotes below.
 # Separate different topics with blank lines or headings.
@@ -2054,6 +2067,15 @@ async def jarvis_missile(
             }
         ]
 
+        # Keep custom titles separate from the built-in descriptions.
+        seen = {card["name"].casefold() for card in missiles}
+        for line in EXTRA_CARD_TITLES.splitlines():
+            title = line.strip()
+            if not title or title.startswith("#") or title.casefold() in seen:
+                continue
+            seen.add(title.casefold())
+            missiles.append({"name": title})
+
         selected = random.choice(missiles)
 
         missile_file = discord.File(
@@ -2061,15 +2083,19 @@ async def jarvis_missile(
             filename="Jarvis_missile.png"
         )
 
-        embed = discord.Embed(
-            title=f" JARVIS MISSILE DATABASE — {selected['name']}",
-            description=(
+        details = ""
+        if "info" in selected:
+            details = (
                 f"**Type:** {selected['type']}\n"
                 f"**Origin:** {selected['country']}\n\n"
                 f"**JARVIS Briefing:**\n"
                 f"{selected['info']}\n\n"
-                f"Random selection complete, sir. {SMIRK_EMOJI}"
             )
+
+        title = f"JARVIS MISSILE DATABASE — {selected['name']}"
+        embed = discord.Embed(
+            title=title if len(title) <= 256 else title[:255] + "…",
+            description=details + "Random selection complete, sir. 🇮🇱"
         )
 
         embed.set_image(
