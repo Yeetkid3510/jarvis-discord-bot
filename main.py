@@ -31,7 +31,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 GEMINI_MODEL = "gemini-3.6-flash"
 
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
-
+MEXICAN_JOTCHUA_EMOJI = "<:jotchua_mexican:1562524518608805960>"
+CRY_EMOJI = "<:cry~2:1567612728112062615>"
 FAILURE_RESPONSE = (
     "My systems appear to be experiencing a minor malfunction, Mr. Stark."
 )
@@ -1033,13 +1034,13 @@ def jarvis_intelligence_score(
 # /hi — edit these settings. Keep {user} for the mention.
 # =========================================================
 HI_TITLE = "JARVIS Greet"
-HI_MESSAGE = ", Hola q tal :) {user}. :jotchua_mexican: "
+HI_MESSAGE = ", Hola q tal :) {user}. {MEXICAN_JOTCHUA_EMOJI} "
 HI_COLOR = 0x00BFFF 
 HI_GIF = "hello.gif"
 
 
-@bot.tree.command(name="hi", description="Have JARVIS ask you how its going.")
-@app_commands.describe(user="Who should JARVIS ask? Leave blank if you're alone :cry~2:.")
+@bot.tree.command(name="hola q tal jarvis", description="Have JARVIS ask you how its going.")
+@app_commands.describe(user="Who should JARVIS ask? Leave blank if you're alone {CRY_EMOJI} .")
 async def jarvis_hi(interaction: discord.Interaction, user: discord.User = None):
     recipient = user or interaction.user
     embed = discord.Embed(
