@@ -1030,6 +1030,36 @@ def jarvis_intelligence_score(
  
     return score
 # =========================================================
+# /hi — edit these settings. Keep {user} for the mention.
+# =========================================================
+HI_TITLE = "JARVIS"
+HI_MESSAGE = "Hello, {user}. 👋 How can I help?"
+HI_COLOR = 0x00BFFF
+HI_GIF = "hello.gif"
+
+
+@bot.tree.command(name="hi", description="Have JARVIS say hi.")
+@app_commands.describe(user="Who should JARVIS greet? Leave blank to greet yourself.")
+async def jarvis_hi(interaction: discord.Interaction, user: discord.User = None):
+    recipient = user or interaction.user
+    embed = discord.Embed(
+        title=HI_TITLE,
+        description=HI_MESSAGE.replace("{user}", recipient.mention),
+        color=HI_COLOR,
+    )
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), HI_GIF)
+    try:
+        gif = discord.File(path, filename="hello.gif")
+    except OSError as error:
+        print(f"JARVIS /hi could not open {path}: {error}")
+        await interaction.response.send_message(embed=embed)
+        return
+
+    embed.set_image(url="attachment://hello.gif")
+    await interaction.response.send_message(embed=embed, file=gif)
+
+
+# =========================================================
 # /JARVIS_LAUGH
 # IMAGE: minion_gif.gif
 # =========================================================
