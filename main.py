@@ -31,7 +31,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 GEMINI_MODEL = "gemini-3.6-flash"
 
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
-MEXICAN_JOTCHUA_EMOJI = "<:jotchua_mexican:1562524518608805960>"
+MEXICAN_JOTCHUA_EMOJI = "<:jothcua_mexican:1562524518608805960>"
 CRY_EMOJI = "<:cry~2:1567612728112062615>"
 FAILURE_RESPONSE = (
     "My systems appear to be experiencing a minor malfunction, Mr. Stark."
