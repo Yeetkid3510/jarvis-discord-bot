@@ -1034,13 +1034,13 @@ def jarvis_intelligence_score(
 # /hi — edit these settings. Keep {user} for the mention.
 # =========================================================
 HI_TITLE = "JARVIS Greet"
-HI_MESSAGE = "hola q tal :) {user}. {MEXICAN_JOTCHUA_EMOJI} "
+HI_MESSAGE = f"hola q tal :) {user}. {MEXICAN_JOTCHUA_EMOJI}"
 HI_COLOR = 0x00BFFF 
 HI_GIF = "hello.gif"
 
 
 @bot.tree.command(name="hola", description="Have JARVIS ask you how its going.")
-@app_commands.describe(user="Who should JARVIS ask? Leave blank if you're alone {CRY_EMOJI} .")
+@app_commands.describe(user= f"Who should JARVIS ask? Leave blank if you're alone {CRY_EMOJI}.")
 async def jarvis_hi(interaction: discord.Interaction, user: discord.User = None):
     recipient = user or interaction.user
     embed = discord.Embed(
