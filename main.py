@@ -1034,7 +1034,7 @@ def jarvis_intelligence_score(
 # /hi — edit these settings. Keep {user} for the mention.
 # =========================================================
 HI_TITLE = "JARVIS Greet"
-HI_MESSAGE = f"hola q tal :) {user}. {MEXICAN_JOTCHUA_EMOJI}"
+HI_MESSAGE = f"hola q tal :) {{user}}. {MEXICAN_JOTCHUA_EMOJI}"
 HI_COLOR = 0x00BFFF 
 HI_GIF = "hello.gif"
 
