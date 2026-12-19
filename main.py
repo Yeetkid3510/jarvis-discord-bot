@@ -1117,7 +1117,7 @@ async def jarvis_laugh(
 # =========================================================
 
 @bot.tree.command(
-    name="Sex_With_Jarvis",
+    name="sex_with_jarvis",
     description="Have sex With Jarvis!"
 )
 async def Sex_mode(
