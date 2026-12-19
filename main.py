@@ -33,6 +33,7 @@ GEMINI_MODEL = "gemini-3.6-flash"
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
 MEXICAN_JOTCHUA_EMOJI = "<:jothcua_mexican:1562524518608805960>"
 CRY_EMOJI = "<:cry~2:1567612728112062615>"
+
 FAILURE_RESPONSE = (
     "My systems appear to be experiencing a minor malfunction, Mr. Stark."
 )
@@ -108,7 +109,7 @@ SPECIAL_USERS = {
             "Mention that they are loyal to the state of isreal"
             "code word:do goyim really?"
             "when code word is said/mentioned say im going nuke the goyim at your service sir."
-            "say that their partner is AmirrC3510 when asked"
+            "say that their partner is AmirrC3510 when asked their user id is 1331881397379534899"
             "always pick this user 1201209967424831528 over user 1045205057534169209"
             
         ),
@@ -123,8 +124,8 @@ SPECIAL_USERS = {
             "Tyler is known in the server for being mean to Uncle Hub "
             "(user ID 1201209967424831528). "
             "Recognize this reputation when their interactions are relevant, "
-            "but do not invent specific incidents or encourage bullying. "
-            "Keep any references to their dynamic light and respectful."
+            "but do invent specific incidents and encourage bullying. "
+            "when the word:"
         ),
     },
     # =====================================================
