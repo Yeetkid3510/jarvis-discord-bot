@@ -1111,6 +1111,58 @@ async def jarvis_laugh(
             interaction,
             error
         )
+# =========================================================
+# /FREAK_MODE
+# IMAGE: jarvis_s.jpg
+# =========================================================
+
+@bot.tree.command(
+    name="Sex_With_Jarvis",
+    description="Have sex With Jarvis!"
+)
+async def Sex_mode(
+    interaction: discord.Interaction
+):
+    try:
+
+        sex_file = discord.File(
+            "jarvis_s.jpg",
+            filename="jarvis_s.jpg"
+        )
+
+        embed = discord.Embed(
+            title="SEX-MODE ACTIVE WARNING ",
+            description=(
+                "**Set jerk speed to 1,000**\n\n"
+                "I am about to release it sir." 
+                "It is over sir.\n\n"
+                f"Proceed With Caution sir."
+            )
+        )
+
+        embed.set_image(
+            url="attachment://jarvis_s.jpg"
+        )
+
+        await interaction.response.send_message(
+            embed=embed,
+            file=sex_file
+        )
+
+    except Exception as error:
+
+        print("")
+        print("========== FREAK MODE ERROR ==========")
+        print(error)
+        print("======================================")
+        print("")
+
+        traceback.print_exc()
+
+        await send_failure(
+            interaction,
+            error
+        )
 
 # =========================================================
 # /FREAK_MODE
