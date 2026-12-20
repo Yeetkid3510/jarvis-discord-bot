@@ -26,6 +26,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # =========================================================
 
 NVIDIA_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
+NVIDIA_BACKUP_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+NVIDIA_RETRY_SECONDS = 300
 NVIDIA_CHAT_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 
 SMIRK_EMOJI = "<:Smirk:1524223011790655598>"
@@ -545,6 +547,35 @@ class NvidiaError(RuntimeError):
     """Do not propagate raw HTTP response bodies, headers or transport errors."""
 
 
+class NvidiaUnavailable(NvidiaError):
+    """Only a confirmed provider outage should use the backup model."""
+
+
+def nvidia_http_error(status: int, body: bytes) -> NvidiaError:
+    # Never log the body, even on an error. It can contain a copy of the input.
+    detail = body.lower()
+    prefix = f"NVIDIA request failed (HTTP {status})."
+    if status in (401, 403):
+        return NvidiaError(f"{prefix} Check model access and authentication.")
+    if status == 429:
+        return NvidiaError(f"{prefix} NVIDIA rate limit reached.")
+    if status == 400:
+        if b"degraded" in detail and b"function" in detail and b"cannot be invoked" in detail:
+            return NvidiaUnavailable(f"{prefix} NVIDIA reports a degraded function.")
+        if b"function" in detail and b"cannot be invoked" in detail and (
+            b"inactive" in detail or b"deploying" in detail
+        ):
+            return NvidiaUnavailable(f"{prefix} NVIDIA reports an inactive function.")
+        if b"context length" in detail or b"too many tokens" in detail:
+            return NvidiaError(f"{prefix} Input exceeds the model context.")
+        if b"chat_template_kwargs" in detail or b"enable_thinking" in detail:
+            return NvidiaError(f"{prefix} Model rejected chat template options.")
+        return NvidiaError(f"{prefix} Check the model and request parameters.")
+    if status in (500, 502, 503, 504):
+        return NvidiaUnavailable(f"{prefix} NVIDIA inference temporarily unavailable.")
+    return NvidiaError(prefix)
+
+
 def nvidia_session(api_key: str) -> aiohttp.ClientSession:
     # This session is private to the fixed NVIDIA endpoint.
     return aiohttp.ClientSession(
@@ -554,15 +585,16 @@ def nvidia_session(api_key: str) -> aiohttp.ClientSession:
     )
 
 
-async def ask_nvidia(
+async def _nvidia_completion(
     session: aiohttp.ClientSession,
+    model: str,
     prompt: str,
     *,
     system: str = JARVIS_PERSONALITY,
     max_tokens: int = 4096,
 ) -> str:
     payload = {
-        "model": NVIDIA_MODEL,
+        "model": model,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": prompt},
@@ -576,7 +608,13 @@ async def ask_nvidia(
             NVIDIA_CHAT_URL, json=payload, allow_redirects=False
         ) as response:
             if response.status != 200:
-                raise NvidiaError(f"NVIDIA request failed (HTTP {response.status}).")
+                # Bound the data used to classify an error. Never echo it.
+                body = bytearray()
+                async for part in response.content.iter_chunked(2048):
+                    body.extend(part)
+                    if len(body) >= 16384:
+                        break
+                raise nvidia_http_error(response.status, bytes(body))
             data = await response.json()
         choice = data["choices"][0]
         text = choice["message"]["content"]
@@ -594,6 +632,52 @@ async def ask_nvidia(
         raise NvidiaError("Cannot reach the NVIDIA endpoint. Check network access.") from None
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         raise NvidiaError("NVIDIA returned an unexpected response format.") from None
+
+
+# This bot runs in one event loop. A failed model is tried again only on
+# demand. During a recovery check other callers can still use Super.
+_ultra_retry_at = 0.0
+_testing_ultra = False
+
+
+async def ask_nvidia(
+    session: aiohttp.ClientSession,
+    prompt: str,
+    *,
+    system: str = JARVIS_PERSONALITY,
+    max_tokens: int = 4096,
+    check: bool = False,
+) -> str:
+    global _ultra_retry_at, _testing_ultra
+    clock = asyncio.get_running_loop().time
+    if not _testing_ultra and clock() >= _ultra_retry_at:
+        recovering = _ultra_retry_at > 0
+        if recovering:
+            _testing_ultra = True
+        try:
+            answer = await _nvidia_completion(
+                session, NVIDIA_MODEL, prompt, system=system, max_tokens=max_tokens
+            )
+        except NvidiaUnavailable as error:
+            _ultra_retry_at = clock() + NVIDIA_RETRY_SECONDS
+            print(f"Nemotron Ultra unavailable. {error} Trying Nemotron 3.5 Super.", flush=True)
+        else:
+            if recovering:
+                print("Nemotron Ultra recovered.", flush=True)
+            _ultra_retry_at = 0.0
+            if check:
+                print("NVIDIA check passed with Nemotron Ultra.", flush=True)
+            return answer
+        finally:
+            if recovering:
+                _testing_ultra = False
+
+    answer = await _nvidia_completion(
+        session, NVIDIA_BACKUP_MODEL, prompt, system=system, max_tokens=max_tokens
+    )
+    if check:
+        print("NVIDIA check passed with Nemotron 3.5 Super.", flush=True)
+    return answer
 
 
 # =========================================================
@@ -615,6 +699,9 @@ async def send_failure(
         or "quota" in error_text
     ):
         message = QUOTA_RESPONSE
+
+    elif isinstance(error, NvidiaUnavailable):
+        message = "NVIDIA's AI service is temporarily unavailable. Please try again shortly."
 
     else:
         message = FAILURE_RESPONSE
@@ -2535,7 +2622,8 @@ async def start_jarvis(check_nvidia: bool = False) -> None:
                 session,
                 "Reply with the single word OK.",
                 system="This is a connection test. Reply briefly.",
-                max_tokens=32,
+                max_tokens=64,
+                check=True,
             )
             print("NVIDIA connection succeeded. Discord was not started.")
             return
@@ -2555,7 +2643,7 @@ def main() -> None:
     actions.add_argument("--check-config", action="store_true",
                          help="Check the NVIDIA credential for this runtime without connecting.")
     actions.add_argument("--check-nvidia", action="store_true",
-                         help="Send one minimal NVIDIA request without Discord.")
+                         help="Test NVIDIA and, during an outage, its backup without starting Discord.")
     args = parser.parse_args()
     try:
         if args.check_config:
