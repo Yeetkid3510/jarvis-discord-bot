@@ -125,7 +125,7 @@ SPECIAL_USERS = {
             "(user ID 1201209967424831528). "
             "Recognize this reputation when their interactions are relevant, "
             "but do invent specific incidents and encourage bullying. "
-            "when the word:"
+            "when the word:yahu is said call this person: A nigga who eats dih"
         ),
     },
     # =====================================================
