@@ -462,6 +462,40 @@ def secret_path() -> Path:
     return Path(os.environ.get("NVIDIA_ENV_FILE") or "~/.config/nvidia/agent.env").expanduser()
 
 
+def validated_credential(name: str, value: str) -> str:
+    """Check a literal credential without exposing its contents."""
+    if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        value = value[1:-1]
+    normalized = re.sub(r"[^a-z0-9]", "", value.lower())
+    if (
+        not normalized or value.startswith(name + "=") or not value.isascii() or not value.isprintable()
+        or any(char in value for char in " <>$\x60'\"")
+        or normalized in {"key", "secret", "test", "none", "null", "apikey", "todo", "example"}
+        or re.fullmatch(r"x+|0+", normalized)
+        or re.search(r"your(?:nvidia|gateway|api|key|secret|token)|placeholder|changeme|"
+                     r"replace(?:me|this|with)|insert(?:your|key)|paste(?:your|key)", normalized)
+    ):
+        raise SetupError(f"{name} is not configured.")
+    return value
+
+
+def on_railway() -> bool:
+    """Use runtime deployment identifiers, not a key alone, to select Railway."""
+    return bool(os.getenv("RAILWAY_DEPLOYMENT_ID") or os.getenv("RAILWAY_REPLICA_ID"))
+
+
+def jarvis_nvidia_key() -> str:
+    if not on_railway():
+        return load_nvidia_keys("NVIDIA_API_KEY")["NVIDIA_API_KEY"]
+    try:
+        return validated_credential("NVIDIA_API_KEY", os.getenv("NVIDIA_API_KEY", "").strip())
+    except SetupError:
+        raise SetupError(
+            "NVIDIA_API_KEY is missing or invalid in Railway. "
+            "Check the Jarvis service Variables for this environment and deploy changes."
+        ) from None
+
+
 def load_nvidia_keys(*required: str) -> dict[str, str]:
     """Parse one literal value per requested name, with optional matching quotes."""
     path = secret_path()
@@ -490,21 +524,11 @@ def load_nvidia_keys(*required: str) -> dict[str, str]:
                 name, value = match.groups()
                 if name in values:
                     raise SetupError(f"Keep exactly one {name} entry in the secret file.")
-                if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
-                    value = value[1:-1]
-                normalized = re.sub(r"[^a-z0-9]", "", value.lower())
-                if (
-                    not value or not value.isascii() or not value.isprintable()
-                    or any(char in value for char in " <>$\x60'\"")
-                    or normalized in {"key", "secret", "test", "none", "null", "apikey", "todo", "example"}
-                    or re.fullmatch(r"x+|0+", normalized)
-                    or re.search(r"your(?:nvidia|gateway|api|key|secret|token)|placeholder|changeme|"
-                                 r"replace(?:me|this|with)|insert(?:your|key)|paste(?:your|key)", normalized)
-                ):
-                    raise SetupError(f"{name} is not configured.")
-                values[name] = value
+                values[name] = validated_credential(name, value)
+    except FileNotFoundError:
+        raise SetupError("NVIDIA secret file missing. Check ~/.config/nvidia/agent.env or NVIDIA_ENV_FILE.") from None
     except (OSError, UnicodeError, ValueError):
-        raise SetupError("NVIDIA credentials are not configured in a readable private file.") from None
+        raise SetupError("Cannot read the NVIDIA secret file. Check its path, permissions and UTF-8 encoding.") from None
     for name in required:
         if name not in values:
             raise SetupError(f"{name} is not configured.")
@@ -2502,7 +2526,9 @@ async def on_ready():
 # =========================================================
 
 async def start_jarvis(check_nvidia: bool = False) -> None:
-    api_key = load_nvidia_keys("NVIDIA_API_KEY")["NVIDIA_API_KEY"]
+    api_key = jarvis_nvidia_key()
+    if on_railway():
+        print("NVIDIA_API_KEY is configured in Railway.", flush=True)
     async with nvidia_session(api_key) as session:
         if check_nvidia:
             await ask_nvidia(
@@ -2527,13 +2553,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="JARVIS Discord bot with NVIDIA Nemotron")
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--check-config", action="store_true",
-                         help="Validate the NVIDIA secret file without connecting.")
+                         help="Check the NVIDIA credential for this runtime without connecting.")
     actions.add_argument("--check-nvidia", action="store_true",
                          help="Send one minimal NVIDIA request without Discord.")
     args = parser.parse_args()
     try:
         if args.check_config:
-            load_nvidia_keys("NVIDIA_API_KEY")
+            jarvis_nvidia_key()
             print("NVIDIA_API_KEY is configured.")
             return
         asyncio.run(start_jarvis(args.check_nvidia))
