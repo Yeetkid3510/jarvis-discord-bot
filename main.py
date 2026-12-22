@@ -157,6 +157,15 @@ def load_special_users():
                 print(f"Invalid profile: {user_id}")
                 continue
 
+            # Support multiple instructions
+            lines = profile.get("instructions")
+
+            if isinstance(lines, list) and all(
+                isinstance(x, str) for x in lines
+            ):
+                profile["instructions"] = "\n".join(lines)
+
+            # Validate profile
             if not all(
                 isinstance(profile.get(key), str)
                 for key in ("name", "instructions")
