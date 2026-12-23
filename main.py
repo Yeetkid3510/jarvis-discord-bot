@@ -88,7 +88,12 @@ def tokenize(text):
 def load_knowledge():
     knowledge = []
 
-    for file in sorted(KNOWLEDGE_FOLDER.glob("*.txt")):
+    files = sorted(KNOWLEDGE_FOLDER.glob("*.txt"))
+    root_file = KNOWLEDGE_FOLDER.parent / "knowledge.txt"
+    if root_file.is_file():
+        files.append(root_file)
+
+    for file in files:
         try:
             content = file.read_text(encoding="utf-8")
 
@@ -633,9 +638,9 @@ async def ask_nvidia(
     return answer
 
 
-async def ask_gemini(prompt: str) -> str:
+async def ask_gemini(prompt: str, *, question: str) -> str:
     """Keep the original command interface and route both commands through NVIDIA."""
-    return await ask_nvidia(bot.nvidia_http, prompt)
+    return await ask_nvidia(bot.nvidia_http, prompt, system=build_system_prompt(question))
 
 
 # =========================================================
@@ -2106,7 +2111,7 @@ async def run_followup(interaction, message_link, instruction, style, preview):
     try:
         target = await fetch_followup_target(interaction, message_link)
         prompt = await followup_prompt(target, instruction, style)
-        answer = await asyncio.wait_for(ask_gemini(prompt), timeout=45)
+        answer = await asyncio.wait_for(ask_gemini(prompt, question=f"{instruction}\n{target.content}"), timeout=45)
         chunks = split_message(answer, limit=1800)
         if not chunks:
             raise FollowupError("I couldn't draft a reply. Please try another instruction.")
@@ -2555,7 +2560,7 @@ async def jarvis(
         # ASK GEMINI
         # =================================================
 
-        answer = await ask_gemini(prompt)
+        answer = await ask_gemini(prompt, question=original_question)
 
 
         # =================================================
